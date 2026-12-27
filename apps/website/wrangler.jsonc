@@ -1,0 +1,13 @@
+// Hosts the built site on Cloudflare as static files, without any code.
+// Build first, then run `npx wrangler@4 deploy` in this folder.
+{
+  "name": "fennio-website",
+  "compatibility_date": "2026-12-27",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "fennio.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
