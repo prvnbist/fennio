@@ -554,6 +554,9 @@ pub struct SetupArgs {
     /// Write the configuration. The old version is kept
     #[arg(long)]
     pub apply: bool,
+    /// Also add the MCP server. Claude Desktop always gets it
+    #[arg(long)]
+    pub mcp: bool,
     /// Also block plain `rm` in favour of `fennio rm` (Claude Code only)
     #[arg(long)]
     pub hook: bool,

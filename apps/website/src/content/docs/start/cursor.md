@@ -21,26 +21,21 @@ fennio setup cursor --apply
 ```
 
 Your existing settings stay as they are, and the old version of any changed file
-is kept.
+is kept. This connects Cursor in the current folder only, so repeat it in each
+project.
 
-## Use MCP instead
+## Add the MCP server
 
-Add this to `.cursor/mcp.json` in your project, with the project's full path:
+You do not need it here, because Cursor can already run the command line. If you
+want the MCP tools as well:
 
-```json
-{
-  "mcpServers": {
-    "fennio": {
-      "command": "fennio",
-      "args": ["mcp", "--root", "/Users/you/project"]
-    }
-  }
-}
+```sh
+fennio setup cursor --mcp
 ```
 
-If Cursor cannot find `fennio`, replace `"fennio"` with the full path that
-`which fennio` prints. Apps opened from the Dock may not have the same PATH as
-your terminal.
+This also only shows the change until you add `--apply`. The server's entry in
+`.cursor/mcp.json` holds the full path of fennio on your Mac, so think twice before
+committing that file.
 
 ## Check that it is used
 

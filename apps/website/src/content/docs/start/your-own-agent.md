@@ -37,6 +37,7 @@ fennio apply --dry-run <<'EOF'
 {
   "steps": [
     { "op": "edit", "path": "src/user.ts", "edits": [{ "old": "getUser", "new": "fetchUser" }] },
+    { "op": "mkdir", "path": "src/users" },
     { "op": "move", "from": "src/user.ts", "to": "src/users/fetch.ts" }
   ]
 }

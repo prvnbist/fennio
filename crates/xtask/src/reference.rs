@@ -374,7 +374,6 @@ fn meaning(code: ErrorCode) -> &'static str {
         ErrorCode::Timeout => "It took too long.",
         ErrorCode::Storage => "fennio's own history could not be read or written.",
         ErrorCode::Io => "Reading or writing failed for another reason.",
-        ErrorCode::NotBuilt => "This version does not include the feature yet.",
     }
 }
 

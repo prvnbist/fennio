@@ -30,7 +30,6 @@ pub enum ErrorCode {
     Timeout,
     Storage,
     Io,
-    NotBuilt,
 }
 
 impl ErrorCode {
@@ -53,7 +52,6 @@ impl ErrorCode {
         Self::Timeout,
         Self::Storage,
         Self::Io,
-        Self::NotBuilt,
     ];
 
     /// Process exit code: 2 for bad usage, 3 for everything else.
@@ -99,10 +97,6 @@ impl Error {
 
     pub fn invalid(message: impl Into<String>) -> Self {
         Self::new(ErrorCode::InvalidInput, message)
-    }
-
-    pub fn not_built(what: &str) -> Self {
-        Self::new(ErrorCode::NotBuilt, format!("`{what}` is not built yet"))
     }
 
     /// An IO error with the path it happened on.

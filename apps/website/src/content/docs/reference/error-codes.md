@@ -31,4 +31,3 @@ if you repeat it.
 | `timeout` | 3 | It took too long. |
 | `storage` | 3 | fennio's own history could not be read or written. |
 | `io` | 3 | Reading or writing failed for another reason. |
-| `not_built` | 3 | This version does not include the feature yet. |

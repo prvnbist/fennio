@@ -33,15 +33,16 @@ Either allow that folder in Codex, or set `FENNIO_DATA_DIR` to a folder that Cod
 may write to. It must be a full path, and everything that should share one
 history needs the same value.
 
-## Use MCP instead
+## Add the MCP server
 
-Add this to `~/.codex/config.toml`, with the folder you want to work in:
+You do not need it here, because Codex can already run the command line. If you
+want the MCP tools as well:
 
-```toml
-[mcp_servers.fennio]
-command = "fennio"
-args = ["mcp", "--root", "/Users/you/project"]
+```sh
+fennio setup codex --mcp
 ```
+
+This also only shows the change until you add `--apply`.
 
 ## Check that it is used
 

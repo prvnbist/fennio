@@ -8,7 +8,8 @@ the tools that this offers.
 
 ## Set it up
 
-[Install fennio](/start/install/) first. Then look at what would be added:
+[Install fennio](/start/install/) first. In a terminal, go to the folder that
+Claude Desktop should work in. Then look at what would be added:
 
 ```sh
 fennio setup claude-desktop

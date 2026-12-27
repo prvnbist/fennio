@@ -47,10 +47,6 @@ tree-sitter-typescript = "0.23"
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 
-# Until every phase is merged: dependencies are added ahead of their use.
-[workspace.lints.cargo]
-unused_dependencies = "allow"
-
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "deny"
 

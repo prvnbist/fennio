@@ -8,4 +8,179 @@ description: Every tool that fennio mcp offers, with its input.
 `fennio mcp` offers these tools. `--read-only` refuses every change, and
 `--root` limits which folders the tools can use.
 
-This build does not offer any tools yet.
+## `find`
+
+Find files and folders by name, type or age.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `pattern` | text | Glob such as `*.rs`, or a regular expression with `regex`. A pattern without `/` is matched against the name only |
+| `path` | text | Folder to search. Defaults to the working folder |
+| `regex` | true or false |  |
+| `kind` | `file`, `dir`, `symlink`, `other` |  |
+| `ext` | list of text | Extensions without the dot |
+| `depth` | whole number | Deepest level to look at. 1 is the folder's own entries |
+| `newer` | text | Changed within a period such as `2h` or `3d`, or since a date |
+| `sort` | `path`, `modified`, `size` |  |
+| `hidden` | true or false | Include hidden entries |
+| `no_ignore` | true or false | Include entries that ignore files exclude |
+| `limit` | whole number | Most results to return |
+| `offset` | whole number | Results to skip first |
+
+## `grep`
+
+Search inside files. Set `block` to get the whole function around each match instead of reading the files after.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `pattern` | text | Regular expression, or plain text with `fixed`. Required |
+| `path` | text | File or folder to search. Defaults to the working folder |
+| `globs` | list of text | Only files matching these globs. Prefix with `!` to exclude |
+| `ignore_case` | true or false |  |
+| `fixed` | true or false | Treat the pattern as plain text |
+| `context` | whole number | Lines to show around each match |
+| `multiline` | true or false | Let a match span lines |
+| `mode` | `content`, `files`, `count` | `content` shows lines, `files` only names, `count` matches per file |
+| `block` | true or false | Show the whole function or type around each match |
+| `hidden` | true or false |  |
+| `no_ignore` | true or false |  |
+| `limit` | whole number | Most results to return |
+| `offset` | whole number | Results to skip first |
+
+## `view`
+
+Read files, line ranges, or a single function or type with `file#name`. Several targets fit in one call.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `targets` | list of text | Each is `file`, `file:40-90`, `file:40` or `file#symbol`. Required |
+| `around` | whole number | Show the lines around this one, for a single plain target |
+| `limit` | whole number | Most results to return |
+| `offset` | whole number | Results to skip first |
+
+## `overview`
+
+Get your bearings before reading: a folder's `tree`, a file's functions and types with `outline`, or size, line count and hash with `info`.
+- tree: path?, depth?, entries?, hidden?, no_ignore?
+- outline: paths
+- info: paths
+
+| Field | Type | Meaning |
+|---|---|---|
+| `action` | `tree`, `outline`, `info` | Required |
+| `path` | text |  |
+| `depth` | whole number | Defaults to 3 |
+| `entries` | whole number | Most entries to show in one folder |
+| `hidden` | true or false |  |
+| `no_ignore` | true or false |  |
+| `paths` | list of text |  |
+
+## `edit`
+
+Change text in files. Use `replace` for a rename across many files (it previews unless `apply` is true) and `apply` for several changes that must succeed or fail together. Every change returns an id that `history` can undo.
+- edit: path, edits, expect_hash?, dry_run?
+- write: path, content, overwrite?, parents?, expect_hash?, dry_run?
+- replace: old, new, path?, regex?, ignore_case?, globs?, hidden?, no_ignore?, apply?
+- apply: steps, dry_run?
+
+| Field | Type | Meaning |
+|---|---|---|
+| `action` | `edit`, `write`, `replace`, `apply` | Required |
+| `path` | text |  |
+| `edits` | list of object | Applied in order, each to the result of the one before |
+| `expect_hash` | text | Refuse unless the file still has this hash. A prefix of 8 or more characters is enough |
+| `dry_run` | true or false |  |
+| `content` | text |  |
+| `overwrite` | true or false |  |
+| `parents` | true or false | Create missing parent folders |
+| `old` | text |  |
+| `new` | text | With `regex`, `$1` and `${name}` insert captured groups |
+| `regex` | true or false |  |
+| `ignore_case` | true or false |  |
+| `globs` | list of text |  |
+| `hidden` | true or false |  |
+| `no_ignore` | true or false |  |
+| `apply` | true or false | Make the replacement. Otherwise preview |
+| `steps` | list of object | For `apply`. Each has `op` and the fields of that operation: edit (path, edits, expect_hash?), write (path, content, overwrite?, parents?), mkdir (path, parents?), copy and move (from, to, overwrite?), remove (path) |
+
+## `files`
+
+Create, copy, move or remove files and folders. Use it instead of shell rm, mv and cp: removed items go to the Trash, nothing is overwritten unless asked, and `history` can undo it.
+- mkdir: path, parents?, dry_run?
+- copy: from, to, overwrite?, dry_run?
+- move: from, to, overwrite?, dry_run?
+- remove: paths, max_items?, dry_run?
+
+| Field | Type | Meaning |
+|---|---|---|
+| `action` | `mkdir`, `copy`, `move`, `remove` | Required |
+| `path` | text |  |
+| `parents` | true or false | Create missing parents, and accept a folder that exists |
+| `dry_run` | true or false |  |
+| `from` | text |  |
+| `to` | text |  |
+| `overwrite` | true or false |  |
+| `paths` | list of text |  |
+| `max_items` | whole number | Allow this many files and folders in total. Defaults to 100 |
+
+## `history`
+
+Undo changes made with these tools. Before risky work of any kind, take a `checkpoint_create` snapshot of the folder; `checkpoint_restore` brings it back (it previews unless `apply` is true).
+- list: limit?, offset?
+- undo: id?, force?, dry_run?
+- checkpoint_create: path?, label?, all?
+- checkpoint_list: limit?, offset?
+- checkpoint_diff: id, limit?, offset?
+- checkpoint_restore: id, paths?, apply?, limit?, offset?
+
+| Field | Type | Meaning |
+|---|---|---|
+| `action` | `list`, `undo`, `checkpoint_create`, `checkpoint_list`, `checkpoint_diff`, `checkpoint_restore` | Required |
+| `limit` | whole number | Most results to return |
+| `offset` | whole number | Results to skip first |
+| `id` | whole number | The change to undo (default: the newest), or the checkpoint |
+| `force` | true or false | Undo even if the files changed since |
+| `dry_run` | true or false |  |
+| `path` | text |  |
+| `label` | text |  |
+| `all` | true or false | Include ignored files such as build output |
+| `paths` | list of text | Restore only these files or folders |
+| `apply` | true or false | Carry out the restore. Otherwise preview |
+
+## `run`
+
+Only offered with `--allow-run`.
+
+Run a command with a time limit and shortened output. Use it for tests, builds and anything that may hang or print a lot. Start servers with `background`, then use `jobs`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `command` | list of text | The program and its arguments. No shell is involved. Required |
+| `cwd` | text |  |
+| `timeout_secs` | whole number | Defaults to 120 in the foreground, and to no limit in the background |
+| `background` | true or false |  |
+| `checkpoint` | true or false | Take a checkpoint of the working folder first |
+| `head` | whole number | Lines to show from the start. Defaults to 20 |
+| `tail` | whole number | Lines to show from the end. Defaults to 40 |
+
+## `jobs`
+
+Only offered with `--allow-run`.
+
+Follow commands started with `run`: read or search the full output, wait for a line to appear, or stop them.
+- list: all?, limit?, offset?
+- logs: id, grep?, tail?, limit?, offset?
+- wait: id, pattern?, timeout_secs?
+- stop: id
+
+| Field | Type | Meaning |
+|---|---|---|
+| `action` | `list`, `logs`, `wait`, `stop` | Required |
+| `all` | true or false | Include finished jobs |
+| `limit` | whole number | Most results to return |
+| `offset` | whole number | Results to skip first |
+| `id` | whole number |  |
+| `grep` | text | Only lines matching this regular expression |
+| `tail` | whole number |  |
+| `pattern` | text | Return as soon as a line matches this regular expression |
+| `timeout_secs` | whole number | How long to wait. Defaults to 60 |

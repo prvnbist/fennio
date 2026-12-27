@@ -142,7 +142,7 @@ fn apply_twice(s: &Sandbox, args: &[&str], files: &[&Path]) -> Outcome {
 fn nothing_is_written_without_apply() {
     let s = Sandbox::new();
     for agent in ["claude", "codex", "cursor", "claude-desktop"] {
-        let out = setup(&s, &[agent]).ok().stdout;
+        let out = setup(&s, &[agent, "--mcp"]).ok().stdout;
         assert!(out.contains("Would create"), "{out}");
         assert!(out.contains(program().to_str().unwrap()), "{out}");
         assert!(out.contains("--apply"), "{out}");
@@ -154,13 +154,33 @@ fn nothing_is_written_without_apply() {
 }
 
 #[test]
+fn agents_with_a_shell_get_the_instructions_only() {
+    let s = Sandbox::new();
+    for agent in ["claude", "codex", "cursor"] {
+        let report = setup(&s, &[agent, "--apply", "--json"]).ok().json();
+        let files = report["files"].as_array().unwrap();
+        assert_eq!(files.len(), 1, "{report}");
+        assert!(
+            files[0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("fennio:start")
+        );
+    }
+    assert!(!s.home.join(".claude.json").exists());
+    assert!(!s.home.join(".codex/config.toml").exists());
+    assert!(!s.work.join(".cursor/mcp.json").exists());
+}
+
+#[test]
 fn claude_keeps_what_is_there() {
     let s = Sandbox::new();
     let state = put(&s.home.join(".claude.json"), CLAUDE_STATE);
     let settings = put(&s.home.join(".claude/settings.json"), CLAUDE_SETTINGS);
     let memory = put(&s.home.join(".claude/CLAUDE.md"), "# Mine\n\nBe brief.");
     fs::set_permissions(&state, fs::Permissions::from_mode(0o600)).unwrap();
-    apply_twice(&s, &["claude", "--hook"], &[&state, &settings, &memory]);
+    let args = ["claude", "--mcp", "--hook"];
+    apply_twice(&s, &args, &[&state, &settings, &memory]);
 
     only_added(CLAUDE_STATE, &text(&state));
     let server = &json_file(&state)["mcpServers"]["fennio"];
@@ -201,7 +221,8 @@ fn an_update_replaces_only_our_part() {
         &s.home.join(".claude/CLAUDE.md"),
         "before\n<!-- fennio:start -->\nold text\n<!-- fennio:end -->\nafter\n",
     );
-    apply_twice(&s, &["claude", "--hook"], &[&state, &settings, &memory]);
+    let args = ["claude", "--mcp", "--hook"];
+    apply_twice(&s, &args, &[&state, &settings, &memory]);
 
     let server = &json_file(&state)["mcpServers"]["fennio"];
     assert_eq!(server["command"], json!(program()));
@@ -226,7 +247,7 @@ fn codex_keeps_comments_and_order() {
         };
         let config = put(&s.home.join(".codex/config.toml"), &before);
         let memory = s.home.join(".codex/AGENTS.md");
-        apply_twice(&s, &["codex"], &[&config, &memory]);
+        apply_twice(&s, &["codex", "--mcp"], &[&config, &memory]);
 
         let after = text(&config);
         only_added(&before, &after);
@@ -247,7 +268,7 @@ fn cursor_is_set_up_for_the_project() {
     );
     let before = text(&config);
     let rule = s.work.join(".cursor/rules/fennio.mdc");
-    apply_twice(&s, &["cursor"], &[&config, &rule]);
+    apply_twice(&s, &["cursor", "--mcp"], &[&config, &rule]);
 
     only_added(&before, &text(&config));
     let server = &json_file(&config)["mcpServers"]["fennio"];
@@ -311,7 +332,7 @@ fn a_broken_file_stops_everything() {
     for (agent, file, content) in broken {
         let s = Sandbox::new();
         let path = put(&s.home.join(file), content);
-        let mut args = vec![agent, "--apply"];
+        let mut args = vec![agent, "--mcp", "--apply"];
         if agent == "claude" {
             args.push("--hook");
         }
@@ -329,7 +350,7 @@ fn a_broken_file_stops_everything() {
 fn changes_are_recorded_for_undo() {
     let s = Sandbox::new();
     let state = put(&s.home.join(".claude.json"), CLAUDE_STATE);
-    let mut command = setup_command(&s, &["claude", "--apply", "--json"]);
+    let mut command = setup_command(&s, &["claude", "--mcp", "--apply", "--json"]);
     command.env("PATH", "/nowhere");
     let report = finish(command).ok().json();
     assert_eq!(report["applied"], true);
@@ -371,11 +392,11 @@ fn links_and_custom_folders_are_followed() {
     assert!(s.home.join(".claude/CLAUDE.md").is_symlink());
 
     let custom = s.home.join("custom");
-    let mut command = setup_command(&s, &["claude", "--apply"]);
+    let mut command = setup_command(&s, &["claude", "--mcp", "--apply"]);
     command.env("CLAUDE_CONFIG_DIR", &custom);
     finish(command).ok();
     assert!(custom.join(".claude.json").exists() && custom.join("CLAUDE.md").exists());
-    let mut command = setup_command(&s, &["codex", "--apply"]);
+    let mut command = setup_command(&s, &["codex", "--mcp", "--apply"]);
     command.env("CODEX_HOME", &custom);
     finish(command).ok();
     assert!(custom.join("config.toml").exists());
@@ -385,13 +406,12 @@ fn links_and_custom_folders_are_followed() {
 fn undo_reverts_each_file() {
     let s = Sandbox::new();
     let state = put(&s.home.join(".claude.json"), CLAUDE_STATE);
-    let report = setup(&s, &["claude", "--apply", "--json"]).ok().json();
-    for file in report["files"].as_array().unwrap() {
-        let undone = s.run(&["undo", &file["change_id"].to_string()]);
-        if undone.stderr.contains("not built yet") {
-            return; // Until phase B is merged.
-        }
-        undone.ok();
+    let args = ["claude", "--mcp", "--apply", "--json"];
+    let report = setup(&s, &args).ok().json();
+    let files = report["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2);
+    for file in files {
+        s.run(&["undo", &file["change_id"].to_string()]).ok();
     }
     assert_eq!(text(&state), CLAUDE_STATE);
     assert!(!s.home.join(".claude").exists());

@@ -1,5 +1,6 @@
-//! Connects agents to fennio: the MCP server in the agent's configuration, and
-//! the guide in its instruction file.
+//! Connects agents to fennio: the guide in the agent's instruction file, or the
+//! MCP server in its configuration. Agents with a shell get the server only when
+//! asked for, because its tools cost context and repeat what the shell can do.
 //!
 //! Only fennio's own entry or marked block is ever changed. Every file is
 //! checked before the first one is written.
@@ -299,12 +300,15 @@ fn plan(
             let custom = folder_from_env("CLAUDE_CONFIG_DIR");
             let state = custom.as_deref().unwrap_or(home).join(".claude.json");
             let dir = custom.unwrap_or_else(|| home.join(".claude"));
-            let mut plans = vec![
-                Plan::new(ctx, &state, private, |text| {
+            let mut plans = Vec::new();
+            if args.mcp {
+                plans.push(Plan::new(ctx, &state, private, |text| {
                     json_server(text, program, None, true)
-                })?,
-                Plan::new(ctx, &dir.join("CLAUDE.md"), None, |text| block(text, ""))?,
-            ];
+                })?);
+            }
+            plans.push(Plan::new(ctx, &dir.join("CLAUDE.md"), None, |text| {
+                block(text, "")
+            })?);
             if args.hook {
                 plans.push(Plan::new(
                     ctx,
@@ -313,10 +317,10 @@ fn plan(
                     |text| hook(text, program),
                 )?);
             }
-            notes.push(
-                "Restart Claude Code to load it. To disconnect: claude mcp remove fennio --scope user"
-                    .into(),
-            );
+            notes.push("Restart Claude Code to load it.".into());
+            if args.mcp {
+                notes.push("To remove the server: claude mcp remove fennio --scope user".into());
+            }
             Ok(plans)
         }
         Agent::Codex => {
@@ -330,31 +334,44 @@ fn plan(
                 );
             }
             notes.push("Restart Codex to load it.".into());
-            Ok(vec![
-                Plan::new(ctx, &dir.join("config.toml"), private, |text| {
+            let mut plans = Vec::new();
+            if args.mcp {
+                plans.push(Plan::new(ctx, &dir.join("config.toml"), private, |text| {
                     toml_server(text, program)
-                })?,
-                Plan::new(ctx, &dir.join("AGENTS.md"), None, |text| block(text, ""))?,
-            ])
+                })?);
+            }
+            plans.push(Plan::new(ctx, &dir.join("AGENTS.md"), None, |text| {
+                block(text, "")
+            })?);
+            Ok(plans)
         }
         Agent::Cursor => {
             // Cursor has no documented instruction file for all projects, and
             // only a project's file knows its folder.
             let project = project_folder(ctx, home)?;
             notes.push(format!(
-                "This connects Cursor in {} only. The configuration holds the full path of \
-                 fennio on this Mac, so think twice before committing it.",
+                "This connects Cursor in {} only.",
                 project.display()
             ));
             let dir = project.join(".cursor");
-            Ok(vec![
-                Plan::new(ctx, &dir.join("mcp.json"), None, |text| {
+            let mut plans = Vec::new();
+            if args.mcp {
+                notes.push(
+                    "mcp.json holds the full path of fennio on this Mac, so think twice before \
+                     committing it."
+                        .into(),
+                );
+                plans.push(Plan::new(ctx, &dir.join("mcp.json"), None, |text| {
                     json_server(text, program, Some("${workspaceFolder}"), true)
-                })?,
-                Plan::new(ctx, &dir.join("rules/fennio.mdc"), None, |text| {
-                    block(text, CURSOR_RULE)
-                })?,
-            ])
+                })?);
+            }
+            plans.push(Plan::new(
+                ctx,
+                &dir.join("rules/fennio.mdc"),
+                None,
+                |text| block(text, CURSOR_RULE),
+            )?);
+            Ok(plans)
         }
         Agent::ClaudeDesktop => {
             let project = project_folder(ctx, home)?;

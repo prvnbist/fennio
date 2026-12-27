@@ -41,14 +41,16 @@ such as a script or another program that deletes files itself. Take a
 [checkpoint](/guides/undo-and-checkpoints/) before risky work.
 :::
 
-## Use MCP instead
+## Add the MCP server
 
-The command line is the better choice here, because Claude Code can already run
-it. If you prefer MCP tools:
+You do not need it here, because Claude Code can already run the command line.
+If you want the MCP tools as well:
 
-```text
-claude mcp add fennio -- fennio mcp --root "$PWD"
+```sh
+fennio setup claude --mcp
 ```
+
+This also only shows the change until you add `--apply`.
 
 ## Check that it is used
 

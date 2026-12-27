@@ -18,7 +18,7 @@ fennio find [OPTIONS] [PATTERN] [PATH]
 
 | Argument | Meaning |
 |---|---|
-| `[PATTERN]` | Glob such as `'*.rs'`. Without a slash it matches the name only |
+| `[PATTERN]` | Glob such as `'*.rs'`. Without a slash it matches the name only, and without a capital letter it ignores case |
 | `[PATH]` | Folder to search [default: current folder] |
 
 | Option | Meaning |
@@ -502,6 +502,7 @@ fennio setup [OPTIONS] <AGENT>
 | Option | Meaning |
 |---|---|
 | `--apply` | Write the configuration. The old version is kept |
+| `--mcp` | Also add the MCP server. Claude Desktop always gets it |
 | `--hook` | Also block plain `rm` in favour of `fennio rm` (Claude Code only) |
 
 ## `fennio mcp`

@@ -6,7 +6,7 @@ use std::{
     fs,
     io::{BufRead, BufReader, Write},
     os::unix::fs::symlink,
-    process::{Child, ChildStdin, Stdio},
+    process::{Child, ChildStdin, Command, Stdio},
     sync::mpsc::{Receiver, channel},
     thread,
     time::{Duration, Instant},
@@ -141,11 +141,6 @@ impl Drop for Client {
     }
 }
 
-/// True until the phase that builds the operation is merged.
-fn not_built(reply: &Reply) -> bool {
-    reply.failed && reply.text.starts_with("error (not_built)")
-}
-
 const PLAIN: [&str; 7] = [
     "find", "grep", "view", "overview", "edit", "files", "history",
 ];
@@ -263,7 +258,7 @@ fn escapes_are_refused() {
                 "{tool} {path}: {reply:?}"
             );
             assert!(
-                not_built(&reply) || reply.text.starts_with("error (outside_root)"),
+                reply.text.starts_with("error (outside_root)"),
                 "{tool} {path}: {reply:?}"
             );
         }
@@ -272,9 +267,9 @@ fn escapes_are_refused() {
         "files",
         json!({"action": "move", "from": "a.txt", "to": "../home/a.txt"}),
     );
-    assert!(not_built(&reply) || reply.text.starts_with("error (outside_root)"));
+    assert!(reply.text.starts_with("error (outside_root)"), "{reply:?}");
     let reply = client.call("find", json!({"path": "../home"}));
-    assert!(not_built(&reply) || reply.text.starts_with("error (outside_root)"));
+    assert!(reply.text.starts_with("error (outside_root)"), "{reply:?}");
 
     assert_eq!(fs::read_to_string(&outside).unwrap(), "hidden words\n");
     assert!(!s.home.join("a.txt").exists());
@@ -398,9 +393,79 @@ fn the_first_root_is_the_starting_folder() {
     s.file("outside.txt", "x\n");
     let mut client = Client::start(&s, &["--root", project.to_str().unwrap()]);
     let reply = client.call("find", json!({}));
-    assert!(
-        not_built(&reply) || reply.text.contains("inside.txt"),
-        "{reply:?}"
-    );
+    assert!(reply.text.contains("inside.txt"), "{reply:?}");
     assert!(!reply.text.contains("outside.txt"));
+}
+
+#[test]
+fn a_whole_task_works_over_mcp() {
+    let s = Sandbox::new();
+    let api = "export function getUser(id) {\n  return id;\n}\n";
+    let app = "import { getUser } from './api.js';\ngetUser(1);\n";
+    s.file("src/api.js", api);
+    s.file("src/app.js", app);
+    let mut client = Client::start(&s, &["--allow-run"]);
+
+    let reply = client.call("grep", json!({"pattern": "return id", "block": true}));
+    assert!(reply.text.contains("function getUser"), "{reply:?}");
+
+    let rename = |apply: bool| json!({"action": "replace", "old": "getUser", "new": "fetchUser", "apply": apply});
+    client.call("edit", rename(false));
+    assert_eq!(s.read("src/app.js"), app);
+    let reply = client.call("edit", rename(true));
+    assert!(!reply.failed, "{reply:?}");
+    assert!(!s.read("src/api.js").contains("getUser"));
+    assert!(!s.read("src/app.js").contains("getUser"));
+
+    // A client has no command line, so it is told about tools.
+    assert!(!reply.text.contains("fennio undo"), "{reply:?}");
+    let reply = client.call("history", json!({"action": "undo"}));
+    assert!(!reply.failed, "{reply:?}");
+    assert_eq!(s.read("src/api.js"), api);
+    assert_eq!(s.read("src/app.js"), app);
+
+    let reply = client.call(
+        "run",
+        json!({"command": ["sh", "-c", "rm src/api.js; echo gone"], "checkpoint": true}),
+    );
+    assert!(reply.text.contains("gone"), "{reply:?}");
+    assert!(!s.work.join("src/api.js").exists());
+    let reply = client.call(
+        "history",
+        json!({"action": "checkpoint_restore", "id": 1, "apply": true}),
+    );
+    assert!(!reply.failed, "{reply:?}");
+    assert_eq!(s.read("src/api.js"), api);
+}
+
+#[test]
+fn a_command_stops_when_the_client_leaves() {
+    let s = Sandbox::new();
+    let mut client = Client::start(&s, &["--allow-run"]);
+    let script = "sleep 300 & echo $! > pid.tmp; mv pid.tmp pid; wait";
+    client.ask(
+        "tools/call",
+        json!({"name": "run", "arguments": {"command": ["sh", "-c", script]}}),
+    );
+    let pid_file = s.work.join("pid");
+    let start = Instant::now();
+    while !pid_file.exists() {
+        assert!(start.elapsed() < PATIENCE, "the command did not start");
+        thread::sleep(Duration::from_millis(20));
+    }
+    let pid = s.read("pid").trim().to_owned();
+    client.leave();
+    let alive = || {
+        let state = Command::new("ps")
+            .args(["-o", "stat=", "-p", &pid])
+            .output()
+            .unwrap()
+            .stdout;
+        !state.is_empty() && !state.starts_with(b"Z")
+    };
+    let start = Instant::now();
+    while alive() {
+        assert!(start.elapsed() < PATIENCE, "the command is still running");
+        thread::sleep(Duration::from_millis(20));
+    }
 }
