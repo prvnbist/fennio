@@ -193,7 +193,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8], mode: Option<u32>) -> Result<()> 
             .map_err(|e| fail(&e))?;
     }
     temp.write_all(bytes)
-        .and_then(|()| temp.as_file().sync_all())
+        .and_then(|()| write_barrier(temp.as_file()))
         .map_err(|e| fail(&e))?;
     if existing {
         temp.persist(&target).map_err(|e| fail(&e.error))?;
@@ -215,6 +215,19 @@ pub fn write_atomic(path: &Path, bytes: &[u8], mode: Option<u32>) -> Result<()> 
         }
     }
     Ok(())
+}
+
+/// Makes the contents reach the disk before anything written later, such as the
+/// new name. After a power cut the file is then the old one or the new one, but
+/// never empty. `File::sync_all` also empties the disk's own cache, which is
+/// many times slower and adds nothing to that.
+fn write_barrier(file: &File) -> io::Result<()> {
+    // SAFETY: the descriptor is open for as long as `file` is borrowed.
+    if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_BARRIERFSYNC) } != -1 {
+        return Ok(());
+    }
+    // Not every kind of disk can do that.
+    file.sync_all()
 }
 
 /// Copies one file, sharing its storage when the volume allows. Returns the
