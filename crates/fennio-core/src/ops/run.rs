@@ -13,8 +13,8 @@ use std::{
     process::{Child, Command, Stdio},
     ptr,
     sync::{
-        Mutex, PoisonError,
-        atomic::{AtomicI32, Ordering},
+        Mutex, Once, PoisonError,
+        atomic::{AtomicBool, AtomicI32, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -440,8 +440,35 @@ extern "C" fn note(signal: c_int) {
     PENDING.store(signal, Ordering::SeqCst);
 }
 
+/// Set when this process exits normally, as the MCP server does when its
+/// client leaves.
+static EXITING: AtomicBool = AtomicBool::new(false);
+static AT_EXIT: Once = Once::new();
+
+/// Lets the threads that watch commands stop them and record it. Without this,
+/// the commands would run on without their time limit.
+extern "C" fn stop_before_exit() {
+    EXITING.store(true, Ordering::SeqCst);
+    let started = Instant::now();
+    let busy = || {
+        CATCHING
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .users
+            > 0
+    };
+    // Longer than `stop_group` takes at worst.
+    while busy() && started.elapsed() < GRACE * 3 {
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
 impl Interrupts {
     fn catch() -> Self {
+        AT_EXIT.call_once(|| {
+            // SAFETY: the handler is a plain function that never unwinds.
+            unsafe { libc::atexit(stop_before_exit) };
+        });
         let mut state = CATCHING.lock().unwrap_or_else(PoisonError::into_inner);
         if state.users == 0 {
             for signal in CAUGHT {
@@ -470,7 +497,7 @@ impl Interrupts {
     }
 
     fn pending(&self) -> bool {
-        PENDING.load(Ordering::SeqCst) != 0
+        PENDING.load(Ordering::SeqCst) != 0 || EXITING.load(Ordering::SeqCst)
     }
 }
 
@@ -501,7 +528,7 @@ impl Render for RunResponse {
         let mut lines = self.head.clone();
         if self.omitted_lines > 0 {
             lines.push(format!(
-                "[{} left out. See more: fennio jobs logs {id} --offset {}. Full log: {}]",
+                "[{} left out. See more: `fennio jobs logs {id} --offset {}`. Full log: {}]",
                 checkpoint::count(self.omitted_lines, "line"),
                 self.head.len(),
                 self.job.log.display()
@@ -516,7 +543,8 @@ impl Render for RunResponse {
                 lines.push(format!("Stop: fennio jobs stop {id}"));
             }
             JobStatus::TimedOut => lines.push(
-                "Give it longer with --timeout SECS, or keep it in the background with --bg".into(),
+                "Give it longer with `--timeout SECS`, or keep it in the background with `--bg`"
+                    .into(),
             ),
             _ => {}
         }

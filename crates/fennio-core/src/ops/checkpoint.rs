@@ -1270,7 +1270,7 @@ impl Render for Checkpoint {
     fn render(&self) -> String {
         let mut out = summary(self);
         if self.files == 0 && !self.all {
-            out += "\nwarning: no files were found. Add --all if they are ignored by git.";
+            out += "\nwarning: no files were found. Add `--all` if they are ignored by git.";
         }
         if self.copied_bytes > LARGE_COPY {
             out += &format!(

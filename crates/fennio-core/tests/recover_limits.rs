@@ -159,6 +159,49 @@ fn a_job_whose_process_id_was_reused_is_lost() {
     assert!(!stopped.stopped);
 }
 
+/// Runs itself again as a small server, which exits while a command runs.
+#[test]
+fn a_command_is_stopped_when_its_server_exits() {
+    const FOLDER: &str = "FENNIO_TEST_EXITING_SERVER";
+    let folders = |base: PathBuf| (base.join("inside"), base.join("data"));
+    if let Some(base) = std::env::var_os(FOLDER) {
+        let (inside, data) = folders(base.into());
+        let started = inside.join("started");
+        std::thread::spawn(move || {
+            let ctx = Context::new(&inside, &data).unwrap();
+            run::run(
+                &ctx,
+                &command(&["sh", "-c", "sleep 300 & touch started; wait"]),
+            )
+        });
+        while !started.exists() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        std::process::exit(0);
+    }
+
+    let f = fixture();
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "a_command_is_stopped_when_its_server_exits"])
+        .env(FOLDER, f.inside.parent().unwrap())
+        .stdout(std::process::Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let ctx = Context::new(&f.inside, &f.data).unwrap();
+    let request = JobListRequest {
+        all: true,
+        ..Default::default()
+    };
+    let job = jobs::list(&ctx, &request).unwrap().jobs.remove(0);
+    assert_eq!(job.status, JobStatus::Stopped);
+    let group = std::process::Command::new("pgrep")
+        .args(["-g", &job.pid.unwrap().to_string()])
+        .output()
+        .unwrap();
+    assert!(group.stdout.is_empty(), "something still runs");
+}
+
 #[test]
 fn background_jobs_need_the_program() {
     let f = fixture();
