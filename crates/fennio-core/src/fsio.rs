@@ -199,8 +199,20 @@ pub fn write_atomic(path: &Path, bytes: &[u8], mode: Option<u32>) -> Result<()> 
         temp.persist(&target).map_err(|e| fail(&e.error))?;
     } else {
         // Refuses if someone else created the file in the meantime.
-        temp.persist_noclobber(&target)
-            .map_err(|e| fail(&e.error))?;
+        match temp.persist_noclobber(&target) {
+            // Some disks, such as exFAT, cannot do that in one step. Checking
+            // first leaves a tiny window, which is the best they allow.
+            Err(e)
+                if e.error.raw_os_error() == Some(libc::ENOTSUP)
+                    && fs::symlink_metadata(&target)
+                        .is_err_and(|e| e.kind() == io::ErrorKind::NotFound) =>
+            {
+                e.file.persist(&target).map_err(|e| fail(&e.error))?;
+            }
+            result => {
+                result.map_err(|e| fail(&e.error))?;
+            }
+        }
     }
     Ok(())
 }
@@ -354,6 +366,71 @@ mod tests {
         let plain = d.path().join("plain");
         write_atomic(&plain, b"x", None).unwrap();
         assert_eq!(mode(&plain), 0o666 & !umask());
+    }
+
+    /// An exFAT disk in a file, as on a USB stick.
+    struct ExFat {
+        dir: tempfile::TempDir,
+    }
+
+    impl ExFat {
+        fn mount() -> Self {
+            let disk = Self { dir: dir() };
+            let image = disk.dir.path().join("disk.dmg");
+            Self::hdiutil(
+                &[
+                    "create", "-size", "8m", "-fs", "ExFAT", "-volname", "FENNIO",
+                ],
+                &image,
+            );
+            fs::create_dir(disk.path()).unwrap();
+            let point = disk.path();
+            Self::hdiutil(
+                &[
+                    "attach",
+                    "-nobrowse",
+                    "-mountpoint",
+                    point.to_str().unwrap(),
+                ],
+                &image,
+            );
+            disk
+        }
+
+        fn path(&self) -> std::path::PathBuf {
+            self.dir.path().join("mount")
+        }
+
+        fn hdiutil(args: &[&str], last: &Path) {
+            let output = std::process::Command::new("hdiutil")
+                .args(args)
+                .arg(last)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+        }
+    }
+
+    impl Drop for ExFat {
+        fn drop(&mut self) {
+            let _ = std::process::Command::new("hdiutil")
+                .args(["detach", "-force"])
+                .arg(self.path())
+                .output();
+        }
+    }
+
+    #[test]
+    #[ignore = "mounts a disk image"]
+    fn works_on_exfat() {
+        let disk = ExFat::mount();
+        let file = disk.path().join("a.txt");
+        write_atomic(&file, b"one", None).unwrap();
+        write_atomic(&file, b"two", None).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), b"two");
+        let copy = disk.path().join("b.txt");
+        assert_eq!(clone_or_copy(&file, &copy).unwrap(), 3);
+        assert_eq!(fs::read(&copy).unwrap(), b"two");
     }
 
     #[test]

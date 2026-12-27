@@ -434,6 +434,7 @@ impl Store {
         let parent = self.dir.join("checkpoints");
         let dir = tempfile::Builder::new()
             .prefix("cp-")
+            .permissions(fs::Permissions::from_mode(0o700))
             .tempdir_in(&parent)
             .map_err(|e| Error::io(&parent, &e))?;
         Ok(dir.keep())
