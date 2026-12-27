@@ -769,6 +769,7 @@ mod tests {
         };
         assert!(find.speaks("note: Try `--no-ignore`."));
         assert!(!find.speaks("docs/`--no-ignore`.md"));
-        assert_eq!(answer(&find).unwrap().lines().count(), 1);
+        let text = answer(&find).unwrap();
+        assert!(text.contains("no_ignore") && !text.contains("--"), "{text}");
     }
 }
