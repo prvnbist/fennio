@@ -16,7 +16,7 @@ fennio undo                                           # put every file back
 ## Install
 
 ```text
-curl -fsSL https://raw.githubusercontent.com/prvnbist/fennio/main/apps/website/public/install.sh | sh
+curl -fsSL https://fennio.dev/install.sh | sh
 ```
 
 Or with Homebrew:
@@ -42,10 +42,8 @@ Then connect your agent with `fennio setup claude`, `codex`, `cursor` or
 
 ## Documentation
 
-- [Quick start](https://github.com/prvnbist/fennio/blob/main/apps/website/src/content/docs/start/quick-start.md)
-- [Guides](https://github.com/prvnbist/fennio/tree/main/apps/website/src/content/docs/guides)
-- [Every command](https://github.com/prvnbist/fennio/blob/main/apps/website/src/content/docs/reference/commands.md)
-  and [every MCP tool](https://github.com/prvnbist/fennio/blob/main/apps/website/src/content/docs/reference/mcp-tools.md)
+[fennio.dev](https://fennio.dev) has guides, every command and every MCP tool.
+Agents can start at [fennio.dev/llms.txt](https://fennio.dev/llms.txt).
 
 To work on fennio itself, read
 [AGENTS.md](https://github.com/prvnbist/fennio/blob/main/AGENTS.md).
