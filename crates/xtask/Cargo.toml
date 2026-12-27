@@ -1,0 +1,16 @@
+[package]
+name = "xtask"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+clap.workspace = true
+fennio.workspace = true
+fennio-core.workspace = true
+fennio-mcp.workspace = true
+schemars.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,25 @@
+[package]
+name = "fennio"
+description = "File tools for AI agents: search, safe edits, undo, checkpoints and time-limited commands for macOS"
+keywords = ["agents", "cli", "mcp", "files", "search"]
+categories = ["command-line-utilities", "filesystem"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+clap.workspace = true
+fennio-core.workspace = true
+fennio-mcp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml_edit.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

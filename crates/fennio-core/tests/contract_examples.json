@@ -1,0 +1,285 @@
+{
+  "FindRequest": {
+    "pattern": "*.rs",
+    "path": "src",
+    "regex": false,
+    "kind": "file",
+    "ext": [],
+    "depth": 3,
+    "newer": "2h",
+    "sort": "modified",
+    "hidden": false,
+    "no_ignore": false,
+    "page": { "limit": 100, "offset": 0 }
+  },
+  "FindResponse": {
+    "entries": [
+      { "path": "src/main.rs", "kind": "file", "size": 812, "modified": "2026-12-27T10:00:00Z" }
+    ],
+    "truncation": { "shown": 1, "total": 40, "next_offset": 1 },
+    "notes": ["12 more entries match in ignored files. Add --no-ignore to include them."]
+  },
+  "GrepRequest": {
+    "pattern": "fn \\w+",
+    "path": "src",
+    "globs": ["*.rs", "!*_test.rs"],
+    "ignore_case": false,
+    "fixed": false,
+    "context": 1,
+    "multiline": false,
+    "mode": "content",
+    "block": false,
+    "hidden": false,
+    "no_ignore": false,
+    "page": { "offset": 0 }
+  },
+  "GrepResponse": {
+    "mode": "content",
+    "files": [
+      {
+        "path": "src/user.rs",
+        "matches": 1,
+        "hits": [
+          {
+            "lines": [
+              { "number": 11, "text": "" },
+              { "number": 12, "text": "fn get_user(id: u32) {", "matched": true }
+            ],
+            "symbol": { "name": "get_user", "kind": "function", "start": 12, "end": 20 }
+          }
+        ]
+      }
+    ]
+  },
+  "ViewRequest": {
+    "targets": ["src/a.rs:40-90", "src/b.rs#Store.open"],
+    "page": { "offset": 0 }
+  },
+  "ViewResponse": {
+    "parts": [
+      {
+        "path": "src/b.rs",
+        "hash": "9f2c4a1b0d3e5f67",
+        "total_lines": 300,
+        "lines": [{ "number": 40, "text": "    pub fn open() {}" }],
+        "symbol": { "name": "open", "kind": "method", "start": 40, "end": 40, "parent": "Store" }
+      }
+    ]
+  },
+  "TreeRequest": { "path": ".", "depth": 2, "entries": 40, "hidden": false, "no_ignore": false },
+  "TreeResponse": {
+    "root": {
+      "name": ".",
+      "kind": "dir",
+      "children": [
+        { "name": "src", "kind": "dir", "omitted": 12 },
+        { "name": "README.md", "kind": "file" }
+      ]
+    },
+    "files": 1,
+    "dirs": 1
+  },
+  "InfoRequest": { "paths": ["README.md"] },
+  "InfoResponse": {
+    "items": [
+      {
+        "path": "README.md",
+        "kind": "file",
+        "size": 120,
+        "modified": "2026-12-27T10:00:00Z",
+        "mode": "644",
+        "hash": "9f2c4a1b0d3e5f67",
+        "lines": 6,
+        "binary": false,
+        "line_ending": "lf"
+      }
+    ]
+  },
+  "OutlineRequest": { "paths": ["src/user.rs"] },
+  "OutlineResponse": {
+    "files": [
+      {
+        "path": "src/user.rs",
+        "language": "Rust",
+        "total_lines": 80,
+        "symbols": [{ "name": "User", "kind": "struct", "start": 3, "end": 9 }]
+      }
+    ]
+  },
+  "EditRequest": {
+    "path": "src/user.rs",
+    "edits": [{ "old": "get_user", "new": "fetch_user", "all": true }],
+    "expect_hash": "9f2c4a1b0d3e5f67",
+    "dry_run": false
+  },
+  "WriteRequest": {
+    "path": "notes/todo.md",
+    "content": "# To do\n",
+    "overwrite": false,
+    "parents": true,
+    "dry_run": false
+  },
+  "ReplaceRequest": {
+    "old": "getUser",
+    "new": "fetchUser",
+    "path": "src",
+    "regex": false,
+    "ignore_case": false,
+    "globs": ["*.ts"],
+    "hidden": false,
+    "no_ignore": false,
+    "apply": false
+  },
+  "ApplyRequest": {
+    "steps": [
+      { "op": "edit", "path": "a.ts", "edits": [{ "old": "x", "new": "y", "all": false }] },
+      { "op": "write", "path": "b.ts", "content": "export {};\n", "overwrite": false, "parents": false },
+      { "op": "mkdir", "path": "lib", "parents": false },
+      { "op": "copy", "from": "a.ts", "to": "lib/a.ts", "overwrite": false },
+      { "op": "move", "from": "c.ts", "to": "lib/c.ts", "overwrite": false },
+      { "op": "remove", "path": "old.ts" }
+    ],
+    "dry_run": false
+  },
+  "MkdirRequest": { "path": "a/b", "parents": true, "dry_run": false },
+  "CopyRequest": { "from": "a", "to": "b", "overwrite": false, "dry_run": false },
+  "MoveRequest": { "from": "a", "to": "b", "overwrite": false, "dry_run": false },
+  "RemoveRequest": { "paths": ["build"], "max_items": 500, "dry_run": true },
+  "ChangeResponse": {
+    "change_id": 42,
+    "applied": true,
+    "files": [
+      {
+        "path": "src/user.ts",
+        "action": "modified",
+        "diff": "@@ -1 +1 @@\n-getUser()\n+fetchUser(\n",
+        "replacements": 1,
+        "hash": "9f2c4a1b0d3e5f67",
+        "syntax": {
+          "status": "new_errors",
+          "errors": [{ "line": 1, "message": "missing `)`" }]
+        }
+      },
+      { "path": "lib/c.ts", "action": "moved", "from": "c.ts" }
+    ],
+    "notes": ["big.bin is over 50 MB, so its old contents were not saved."]
+  },
+  "HistoryRequest": { "page": { "limit": 20, "offset": 0 } },
+  "HistoryResponse": {
+    "changes": [
+      {
+        "id": 42,
+        "time": "2026-12-27T10:00:00Z",
+        "operation": "edit",
+        "summary": "edit src/user.ts",
+        "files": 1,
+        "undone_by": 43
+      }
+    ]
+  },
+  "UndoRequest": { "id": 42, "force": false, "dry_run": false },
+  "ClearRequest": { "confirm": true },
+  "ClearResponse": { "changes": 12, "checkpoints": 2, "jobs": 5, "bytes_freed": 1048576 },
+  "CheckpointCreateRequest": { "path": ".", "label": "before upgrade", "all": false },
+  "Checkpoint": {
+    "id": 7,
+    "time": "2026-12-27T10:00:00Z",
+    "root": "/Users/me/project",
+    "label": "before upgrade",
+    "files": 210,
+    "bytes": 1200000,
+    "copied_bytes": 0,
+    "all": false
+  },
+  "CheckpointListRequest": { "page": { "offset": 0 } },
+  "CheckpointListResponse": { "checkpoints": [] },
+  "CheckpointDiffRequest": { "id": 7, "page": { "offset": 0 } },
+  "CheckpointRestoreRequest": { "id": 7, "paths": ["src"], "apply": true, "page": { "offset": 0 } },
+  "CheckpointDiffResponse": {
+    "id": 7,
+    "root": "/Users/me/project",
+    "changes": [
+      { "path": "src/new.rs", "status": "added" },
+      { "path": "src/user.rs", "status": "modified" },
+      { "path": "src/gone.rs", "status": "deleted" }
+    ],
+    "restored": true,
+    "safety_id": 8
+  },
+  "RunRequest": {
+    "command": ["npm", "test"],
+    "cwd": "web",
+    "timeout_secs": 120,
+    "background": false,
+    "checkpoint": true,
+    "head": 20,
+    "tail": 40
+  },
+  "RunResponse": {
+    "job": {
+      "id": 3,
+      "command": ["npm", "test"],
+      "cwd": "/Users/me/project/web",
+      "status": "exited",
+      "started": "2026-12-27T10:00:00Z",
+      "duration_ms": 5120,
+      "exit_code": 1,
+      "pid": 4242,
+      "log": "/Users/me/Library/Application Support/fennio/logs/3.log"
+    },
+    "head": ["> test"],
+    "omitted_lines": 300,
+    "tail": ["1 failed"],
+    "checkpoint_id": 9
+  },
+  "JobListRequest": { "all": true, "page": { "offset": 0 } },
+  "JobListResponse": { "jobs": [] },
+  "JobLogsRequest": { "id": 3, "grep": "error|warn", "tail": 50 },
+  "JobLogsResponse": {
+    "job": {
+      "id": 3,
+      "command": ["npm", "run", "dev"],
+      "cwd": "/Users/me/project",
+      "status": "running",
+      "started": "2026-12-27T10:00:00Z",
+      "pid": 4242,
+      "log": "/Users/me/Library/Application Support/fennio/logs/3.log"
+    },
+    "lines": [{ "number": 17, "text": "warn: slow", "matched": true }],
+    "total_lines": 400,
+    "truncation": { "shown": 1, "total": 9, "next_offset": 1 }
+  },
+  "JobWaitRequest": { "id": 3, "pattern": "listening on", "timeout_secs": 30 },
+  "JobWaitResponse": {
+    "job": {
+      "id": 3,
+      "command": ["npm", "run", "dev"],
+      "cwd": "/Users/me/project",
+      "status": "running",
+      "started": "2026-12-27T10:00:00Z",
+      "log": "/Users/me/Library/Application Support/fennio/logs/3.log"
+    },
+    "outcome": "matched",
+    "matched": { "number": 4, "text": "listening on 3000", "matched": true }
+  },
+  "JobStopRequest": { "id": 3 },
+  "JobStopResponse": {
+    "job": {
+      "id": 3,
+      "command": ["npm", "run", "dev"],
+      "cwd": "/Users/me/project",
+      "status": "stopped",
+      "started": "2026-12-27T10:00:00Z",
+      "duration_ms": 9000,
+      "signal": 15,
+      "log": "/Users/me/Library/Application Support/fennio/logs/3.log"
+    },
+    "stopped": true
+  },
+  "Error": {
+    "code": "ambiguous_match",
+    "message": "the text matches 3 times in src/user.ts (lines 4, 18, 40)",
+    "hint": "Add surrounding lines so that it matches once, or pass --all.",
+    "retryable": false
+  }
+}
