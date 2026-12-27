@@ -120,6 +120,10 @@ impl Error {
             io::ErrorKind::AlreadyExists => {
                 Self::new(ErrorCode::AlreadyExists, format!("{shown} already exists"))
             }
+            io::ErrorKind::NotADirectory => Self::new(
+                ErrorCode::WrongKind,
+                format!("{shown} is not a folder, or part of its path is a file"),
+            ),
             _ => Self::new(ErrorCode::Io, format!("{shown}: {error}")),
         }
     }

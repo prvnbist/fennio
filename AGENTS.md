@@ -16,6 +16,9 @@ fennio is one program with file tools for AI agents on macOS.
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo xtask docs                  # regenerate the docs reference (CI checks it)
+cargo xtask examples              # print every shell example in the docs
+cargo xtask dist                  # build everything a release needs into dist/
 vp install && vp run build        # website
 ```
 
@@ -46,7 +49,8 @@ vp install && vp run build        # website
 
 - Behaviour that a user would notice needs a test. Program-level tests go in
   `crates/fennio/tests/`, using `Sandbox` from `tests/common`.
-- Tests never touch the real storage folder, home folder or Trash. Never test
+- Tests never touch the real storage folder, home folder or Trash. `Sandbox`
+  redirects them with `FENNIO_DATA_DIR`, `HOME` and `FENNIO_TRASH_DIR`. Never test
   protection by trying to remove a protected folder: test
   `protect::check_removable` instead.
 - fennio never prompts, never uses the network and never updates itself.

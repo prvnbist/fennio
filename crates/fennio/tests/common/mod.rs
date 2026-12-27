@@ -14,6 +14,8 @@ pub struct Sandbox {
     pub data: PathBuf,
     /// Stands in for the home folder.
     pub home: PathBuf,
+    /// Stands in for the Trash.
+    pub trash: PathBuf,
 }
 
 #[derive(Debug)]
@@ -45,13 +47,16 @@ impl Sandbox {
         let temp = tempfile::tempdir().unwrap();
         let base = fs::canonicalize(temp.path()).unwrap();
         let (work, data, home) = (base.join("work"), base.join("data"), base.join("home"));
-        fs::create_dir(&work).unwrap();
-        fs::create_dir(&home).unwrap();
+        let trash = base.join("trash");
+        for dir in [&work, &home, &trash] {
+            fs::create_dir(dir).unwrap();
+        }
         Self {
             _temp: temp,
             work,
             data,
             home,
+            trash,
         }
     }
 
@@ -72,6 +77,7 @@ impl Sandbox {
         command
             .current_dir(&self.work)
             .env("FENNIO_DATA_DIR", &self.data)
+            .env("FENNIO_TRASH_DIR", &self.trash)
             .env("HOME", &self.home);
         command
     }

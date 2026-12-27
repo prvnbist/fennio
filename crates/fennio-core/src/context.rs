@@ -26,14 +26,20 @@ impl Context {
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .and_then(|p| fs::canonicalize(p).ok());
-        Ok(Self {
+        let mut ctx = Self {
             cwd,
             home,
             data_dir: data_dir.to_owned(),
             roots: None,
             read_only: false,
             helper: None,
-        })
+        };
+        // Links are followed so that the folder can be recognised and protected.
+        // It need not be usable: reading files works without it.
+        if let Ok(real) = ctx.resolve_new(data_dir) {
+            ctx.data_dir = real;
+        }
+        Ok(ctx)
     }
 
     /// `FENNIO_DATA_DIR`, or the standard folder for this user.
@@ -298,6 +304,14 @@ mod tests {
             ErrorCode::OutsideRoot
         );
         assert_eq!(code(ctx.resolve(&f.outside)), ErrorCode::OutsideRoot);
+    }
+
+    #[test]
+    fn storage_is_recognised_through_a_link() {
+        let f = fixture();
+        let ctx = Context::new(&f.root, &f.root.join("linkdir/data")).unwrap();
+        assert_eq!(ctx.data_dir(), f.outside.join("data"));
+        assert!(crate::protect::check_removable(&ctx, &f.outside.join("data")).is_err());
     }
 
     #[test]

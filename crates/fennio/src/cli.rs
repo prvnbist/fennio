@@ -170,7 +170,8 @@ impl From<ModeArg> for GrepMode {
 
 #[derive(Debug, Args)]
 pub struct FindArgs {
-    /// Glob such as '*.rs'. Without a slash it matches the name only
+    /// Glob such as '*.rs'. Without a slash it matches the name only, and
+    /// without a capital letter it ignores case
     pub pattern: Option<String>,
     /// Folder to search [default: current folder]
     pub path: Option<PathBuf>,

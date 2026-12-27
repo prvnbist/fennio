@@ -1,7 +1,8 @@
 [package]
 name = "fennio"
 description = "File tools for AI agents: search, safe edits, undo, checkpoints and time-limited commands for macOS"
-keywords = ["agents", "cli", "mcp", "files", "search"]
+readme = "../../README.md"
+keywords =["agents", "cli", "mcp", "files", "search"]
 categories = ["command-line-utilities", "filesystem"]
 version.workspace = true
 edition.workspace = true
