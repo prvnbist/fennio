@@ -10,12 +10,41 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the run before it. Every push to main
+# gets its own run, because each one only looks at the files it changed.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
+  # Decides whether the slow Rust job has anything to check.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.files.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: files
+        env:
+          # A pull request is checked out merged, so its first parent is main.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          rust=true
+          # Releases, and pushes without a known commit before them, check everything.
+          if [[ "$GITHUB_REF" != refs/tags/* ]] && git cat-file -e "$BASE^{commit}" 2> /dev/null; then
+            files=$(git -c core.quotePath=false diff --name-only --no-renames "$BASE" HEAD)
+            # The Rust tests also read the README, the docs and the npm packages.
+            if ! grep -qE '^(crates/|\.cargo/|Cargo\.(toml|lock)$|README\.md$|npm/|apps/website/src/(content/docs|examples)/|\.github/workflows/ci\.yml$)' <<< "$files"; then
+              rust=false
+            fi
+          fi
+          echo "rust=$rust" | tee -a "$GITHUB_OUTPUT"
+
   rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
