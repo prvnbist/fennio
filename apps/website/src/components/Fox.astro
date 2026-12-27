@@ -1,0 +1,52 @@
+---
+// The mark, drawn larger for the landing page. The dune hides the lower half.
+---
+
+<svg viewBox="0 0 400 330" aria-hidden="true">
+  <defs>
+    <g id="ear">
+      <path class="paper" d="M0 0h88l42 42v178H26Z"></path>
+      <path class="text" d="M28 62h70M33 92h66M38 122h60M43 152h40"></path>
+      <path class="fold" d="M88 0v42h42Z"></path>
+    </g>
+  </defs>
+  <use href="#ear" transform="translate(6 44) rotate(-17)"></use>
+  <use href="#ear" transform="translate(394 44) scale(-1 1) rotate(-17)"></use>
+  <path class="face" d="M58 214Q200 128 342 214L200 372Z"></path>
+  <path class="cheek" d="M58 214q74 0 142 92 68-92 142-92L200 372Z"></path>
+  <circle class="eye" cx="150" cy="214" r="13"></circle>
+  <circle class="eye" cx="250" cy="214" r="13"></circle>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    --edge: #12272a;
+  }
+  :global([data-theme="dark"]) svg {
+    --edge: #0e1e21;
+  }
+  path {
+    stroke: var(--edge);
+    stroke-width: 7;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .paper,
+  .cheek {
+    fill: #f8fbf7;
+  }
+  .fold,
+  .face {
+    fill: var(--marigold);
+  }
+  .text {
+    fill: none;
+    stroke: #b5c6bd;
+  }
+  .eye {
+    fill: #12272a;
+  }
+</style>

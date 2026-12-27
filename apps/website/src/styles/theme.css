@@ -1,0 +1,40 @@
+/* Shared by the landing page and the docs. */
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2")
+    format("woff2-variations");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --display: "Familjen Grotesk", -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --page: #0e1e21;
+  --raised: #142a2e;
+  --ink: #e8efe9;
+  --muted: #a3b8b2;
+  --line: #2b4549;
+  --link: #8fd6c8;
+  /* Marigold is for shapes and for the one main action, with dark text on it. */
+  --marigold: #f2b632;
+  --night: #183439;
+  --on-night: #e8efe9;
+  --on-night-muted: #a9bfb9;
+  --night-line: #35575c;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #e9f0ea;
+  --raised: #f8fbf7;
+  --ink: #12272a;
+  --muted: #45605e;
+  --line: #c3d1c8;
+  --link: #0a6259;
+  --marigold: #efab22;
+  --night: #12272a;
+  --night-line: #35504f;
+}

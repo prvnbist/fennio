@@ -1,0 +1,14 @@
+{
+  "name": "fennio-darwin-arm64",
+  "version": "0.0.0",
+  "description": "The fennio program for Macs with Apple silicon",
+  "homepage": "https://fennio.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prvnbist/fennio.git"
+  },
+  "license": "MIT",
+  "files": ["bin"],
+  "os": ["darwin"],
+  "cpu": ["arm64"]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "fennio",
+  "version": "0.0.0",
+  "description": "fennio, file tools for AI agents",
+  "keywords": ["agents", "cli", "mcp", "files", "undo"],
+  "homepage": "https://fennio.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prvnbist/fennio.git"
+  },
+  "license": "MIT",
+  "bin": {
+    "fennio": "bin/fennio.js"
+  },
+  "files": ["bin"],
+  "engines": {
+    "node": ">=18"
+  },
+  "os": ["darwin"],
+  "optionalDependencies": {
+    "fennio-darwin-arm64": "0.0.0",
+    "fennio-darwin-x64": "0.0.0"
+  }
+}

@@ -1,9 +1,45 @@
-# fennio
+# fennio, file tools for AI agents
 
-File tools for AI agents on macOS: search, short reads, safe edits, undo,
-checkpoints and time-limited commands, as one command-line program and MCP
-server.
+One program for macOS that gives an AI agent short search results, safe edits,
+undo, folder checkpoints and time-limited commands. It works as a command line
+and as an MCP server.
 
-Under construction. See [AGENTS.md](AGENTS.md) for how the project is laid out.
+```sh
+fennio checkpoint create                              # save the folder
+fennio grep getUser src --block                       # see each use inside its function
+fennio replace getUser fetchUser src                  # preview, nothing changes
+fennio replace getUser fetchUser src --apply          # change every file
+fennio run --timeout 120 -- npm test                  # stop after two minutes
+fennio undo                                           # put every file back
+```
+
+## Install
+
+```text
+curl -fsSL https://fennio.dev/install.sh | sh
+```
+
+Homebrew, npm and Cargo work too: see [Install](https://fennio.dev/start/install/).
+Then connect your agent with `fennio setup claude`, `codex`, `cursor` or
+`claude-desktop`. It shows what it would change, and changes nothing without
+`--apply`.
+
+## Know before you rely on it
+
+- `undo` covers changes made with fennio. For anything else, take a checkpoint
+  first.
+- `fennio rm` uses the Trash and refuses important folders. Plain `rm` is not
+  protected.
+- `fennio run` is not a sandbox. Commands can reach outside your project.
+- The history in `~/Library/Application Support/fennio` can hold sensitive file
+  contents. `fennio history clear --yes` empties it.
+
+## Documentation
+
+[fennio.dev](https://fennio.dev) has guides, every command and every MCP tool.
+Agents can start at [fennio.dev/llms.txt](https://fennio.dev/llms.txt).
+
+To work on fennio itself, read
+[AGENTS.md](https://github.com/prvnbist/fennio/blob/main/AGENTS.md).
 
 Licence: MIT

@@ -1,0 +1,52 @@
+/* Starlight in fennio's colours. */
+:root {
+  --sl-color-white: #f3f7f3;
+  --sl-color-gray-1: #e8efe9;
+  --sl-color-gray-2: #c5d3cd;
+  --sl-color-gray-3: #a3b8b2;
+  --sl-color-gray-4: #5d7a77;
+  --sl-color-gray-5: #2b4549;
+  --sl-color-gray-6: #142a2e;
+  --sl-color-black: #0e1e21;
+  --sl-color-accent-low: #17403f;
+  --sl-color-accent: #1f7a6f;
+  --sl-color-accent-high: #8fd6c8;
+  --sl-font-mono: var(--mono);
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: #12272a;
+  --sl-color-gray-1: #1b3437;
+  --sl-color-gray-2: #2c4646;
+  --sl-color-gray-3: #45605e;
+  --sl-color-gray-4: #708985;
+  --sl-color-gray-5: #c3d1c8;
+  --sl-color-gray-6: #e4ece5;
+  --sl-color-gray-7: #eef4ee;
+  --sl-color-black: #f8fbf7;
+  --sl-color-accent-low: #cfe6de;
+  --sl-color-accent: #0a6259;
+  --sl-color-accent-high: #0b443f;
+}
+
+:is(h1, h2, h3, h4),
+.site-title {
+  font-family: var(--display);
+  letter-spacing: -0.01em;
+}
+
+.site-title {
+  color: var(--ink);
+}
+
+/* The reference has many headings that are a command and nothing else. */
+.sl-markdown-content :is(h2, h3) code {
+  padding: 0;
+  background: none;
+  font-size: 0.85em;
+}
+
+/* Option names are easier to scan on one line. */
+.sl-markdown-content td:first-child code {
+  white-space: nowrap;
+}

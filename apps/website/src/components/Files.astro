@@ -1,0 +1,53 @@
+---
+// A row of small pages that shows the state of a folder. The text next to it
+// says the same, so it is hidden from screen readers.
+interface Props {
+  /** One letter per file: s saved, f found, p previewed, c changed, . as it was */
+  files: string;
+}
+const names: Record<string, string> = { s: "saved", f: "found", p: "previewed", c: "changed" };
+---
+
+<div class="files" aria-hidden="true">
+  {
+    [...Astro.props.files].map((state) => (
+      <svg viewBox="0 0 22 28" class:list={[names[state]]}>
+        <path d="M2 2h11l7 7v17H2Z" />
+        <path d="M13 2v7h7" />
+      </svg>
+    ))
+  }
+</div>
+
+<style>
+  .files {
+    display: flex;
+    gap: 0.4rem;
+  }
+  svg {
+    width: 1.4rem;
+    overflow: visible;
+    fill: none;
+    stroke: var(--on-night-muted);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+  }
+  .saved {
+    filter: drop-shadow(3px 3px 0 var(--night-line));
+    fill: var(--night);
+  }
+  .found {
+    stroke: var(--marigold);
+  }
+  .previewed {
+    stroke: var(--marigold);
+    stroke-dasharray: 3 2.5;
+  }
+  .changed {
+    stroke: var(--marigold);
+    fill: var(--marigold);
+  }
+  .changed path:last-child {
+    stroke: var(--night);
+  }
+</style>
