@@ -3,6 +3,7 @@
 //! order, so results are stable and memory use stays small.
 
 use std::{
+    collections::HashSet,
     fs::File,
     io::{self, BufRead, BufReader},
     path::{Path, PathBuf},
@@ -64,6 +65,12 @@ pub fn grep(ctx: &Context, request: &GrepRequest) -> Result<GrepResponse> {
 
     let found = Mutex::new(Vec::new());
     let unreadable = AtomicUsize::new(0);
+    let searched: Mutex<HashSet<PathBuf>> = Mutex::default();
+    let walk = |hidden, no_ignore| {
+        let mut builder = walker(ctx, &root, hidden, no_ignore);
+        builder.overrides(globs.clone());
+        builder
+    };
     if search.explicit {
         let count = search
             .count(&root)
@@ -72,10 +79,13 @@ pub fn grep(ctx: &Context, request: &GrepRequest) -> Result<GrepResponse> {
             lock(&found).push((root.clone(), count));
         }
     } else {
-        let mut builder = walker(ctx, &root, request.hidden, request.no_ignore);
-        builder.overrides(globs.clone());
+        let builder = walk(request.hidden, request.no_ignore);
         each_entry(&builder, &unreadable, |entry| {
             if entry_kind(entry) == EntryKind::File {
+                // Only an empty result needs these.
+                if lock(&found).is_empty() {
+                    lock(&searched).insert(entry.path().to_owned());
+                }
                 match search.count(entry.path()) {
                     Ok(count) if count.matches > 0 => {
                         lock(&found).push((entry.path().to_owned(), count));
@@ -94,20 +104,18 @@ pub fn grep(ctx: &Context, request: &GrepRequest) -> Result<GrepResponse> {
 
     let mut notes = unreadable_note(&unreadable);
     if found.is_empty() && !search.explicit {
+        // Listing files again is quick, but reading them again is not.
+        let searched = searched.into_inner().unwrap_or_else(|e| e.into_inner());
         notes.extend(left_out_note(
-            request.hidden,
-            request.no_ignore,
-            |hidden, no_ignore, probe| {
-                let mut builder = walker(ctx, &root, hidden, no_ignore);
-                builder.overrides(globs.clone());
-                each_entry(&probe.limit(builder), &AtomicUsize::new(0), |entry| {
-                    probe.visit(|| {
-                        entry_kind(entry) == EntryKind::File
-                            && search
-                                .count(entry.path())
-                                .is_ok_and(|count| count.matches > 0)
-                    })
-                });
+            &root,
+            (request.hidden, request.no_ignore),
+            walk,
+            |entry| {
+                entry_kind(entry) == EntryKind::File
+                    && !searched.contains(entry.path())
+                    && search
+                        .count(entry.path())
+                        .is_ok_and(|count| count.matches > 0)
             },
         ));
     }

@@ -371,7 +371,7 @@ fn a_page_cut_by_size_loses_nothing() {
     for n in 0..400 {
         s.file(&format!("many/{n:03}-{}", "y".repeat(200)), "");
     }
-    let names: Vec<String> = self::pages(&s, &["find", "*-*y","--limit", "1000"])
+    let names: Vec<String> = self::pages(&s, &["find", "*-*y", "--limit", "1000"])
         .iter()
         .flat_map(|p| p["entries"].as_array().unwrap().clone())
         .map(|e| e["path"].as_str().unwrap().to_owned())

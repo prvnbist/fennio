@@ -1,6 +1,7 @@
 //! `find`, and the folder walk that `grep` and `tree` share with it.
 
 use std::{
+    collections::HashSet,
     fs::Metadata,
     path::{Path, PathBuf},
     sync::{
@@ -68,15 +69,10 @@ pub fn find(ctx: &Context, request: &FindRequest) -> Result<FindResponse> {
     let mut notes = unreadable_note(&unreadable);
     if found.is_empty() {
         notes.extend(left_out_note(
-            request.hidden,
-            request.no_ignore,
-            |hidden, no_ignore, probe| {
-                each_entry(
-                    &probe.limit(walk(hidden, no_ignore)),
-                    &AtomicUsize::new(0),
-                    |entry| probe.visit(|| filter.check(entry).is_some()),
-                );
-            },
+            &root,
+            (request.hidden, request.no_ignore),
+            walk,
+            |entry| filter.check(entry).is_some(),
         ));
         if let Some(pattern) = &request.pattern
             && !request.regex
@@ -359,77 +355,84 @@ pub(crate) fn unreadable_note(count: &AtomicUsize) -> Vec<String> {
 }
 
 /// Longest time spent on explaining an empty result.
-const PROBE_TIME: Duration = Duration::from_secs(2);
-
-/// A search that stops at the first match, or when it takes too long.
-pub(crate) struct Probe {
-    deadline: Instant,
-    found: AtomicBool,
-    late: AtomicBool,
-}
-
-impl Probe {
-    /// Matches inside git's own folder are never what the caller wants.
-    pub(crate) fn limit(&self, mut builder: WalkBuilder) -> WalkBuilder {
-        builder.filter_entry(|entry| entry.file_name() != ".git");
-        builder
-    }
-
-    pub(crate) fn visit(&self, matches: impl FnOnce() -> bool) -> WalkState {
-        if self.found.load(Ordering::Relaxed) {
-            return WalkState::Quit;
-        }
-        if Instant::now() > self.deadline {
-            self.late.store(true, Ordering::Relaxed);
-            return WalkState::Quit;
-        }
-        if matches() {
-            self.found.store(true, Ordering::Relaxed);
-            return WalkState::Quit;
-        }
-        WalkState::Continue
-    }
-}
+const PROBE_TIME: Duration = Duration::from_secs(1);
 
 /// Explains an empty result: says whether hidden or ignored files match.
-/// `search` receives the values of `hidden` and `no_ignore` to try.
+/// `hidden` and `no_ignore` are what the caller asked for, and `walk` makes a
+/// walk for other values. `matches` is only called for what `walk` finds.
 pub(crate) fn left_out_note(
-    hidden: bool,
-    no_ignore: bool,
-    search: impl Fn(bool, bool, &Probe),
+    root: &Path,
+    (hidden, no_ignore): (bool, bool),
+    walk: impl Fn(bool, bool) -> WalkBuilder,
+    matches: impl Fn(&DirEntry) -> bool + Sync,
 ) -> Option<String> {
-    let deadline = Instant::now() + PROBE_TIME;
-    let attempts = [
-        (true, false, "Hidden files match", "--hidden"),
-        (false, true, "Ignored files match", "--no-ignore"),
-        (
-            true,
-            true,
-            "Hidden files in ignored folders match",
-            "--hidden --no-ignore",
-        ),
-    ];
-    for (with_hidden, with_ignored, what, option) in attempts {
-        // Skip what the caller asked for already.
-        if (with_hidden && hidden) || (with_ignored && no_ignore) {
-            continue;
-        }
-        let probe = Probe {
-            deadline,
-            found: AtomicBool::new(false),
-            late: AtomicBool::new(false),
-        };
-        search(hidden || with_hidden, no_ignore || with_ignored, &probe);
-        if probe.found.into_inner() {
-            return Some(format!("{what}. Include them with `{option}`."));
-        }
-        if probe.late.into_inner() {
-            return Some(
-                "Hidden and ignored files were not all checked, because there are many.".to_owned(),
-            );
-        }
+    if hidden && no_ignore {
+        return None;
     }
-    None
+    let walk = |hidden, no_ignore| {
+        let mut builder = walk(hidden, no_ignore);
+        // Matches in git's own folder are never what the caller wants.
+        builder.filter_entry(|entry| entry.file_name() != ".git");
+        builder
+    };
+    // Everything that was left out is either ignored, or hidden, or both.
+    let is_hidden = |path: &Path| {
+        let inside = path.strip_prefix(root).unwrap_or(path);
+        inside
+            .components()
+            .any(|part| part.as_os_str().as_encoded_bytes().starts_with(b"."))
+    };
+    let deadline = Instant::now() + PROBE_TIME;
+    let ignored = AtomicBool::new(false);
+    let late = AtomicBool::new(false);
+    let behind_hidden = Mutex::new(HashSet::new());
+    let errors = AtomicUsize::new(0);
+    each_entry(&walk(true, true), &errors, |entry| {
+        if Instant::now() > deadline {
+            late.store(true, Ordering::Relaxed);
+            return WalkState::Quit;
+        }
+        if !matches(entry) {
+            return WalkState::Continue;
+        }
+        if hidden || !is_hidden(entry.path()) {
+            ignored.store(true, Ordering::Relaxed);
+            return WalkState::Quit;
+        }
+        lock(&behind_hidden).insert(entry.path().to_owned());
+        if no_ignore {
+            WalkState::Quit
+        } else {
+            WalkState::Continue
+        }
+    });
+    if ignored.into_inner() {
+        return Some("Ignored files match. Include them with `--no-ignore`.".to_owned());
+    }
+    let behind_hidden = behind_hidden
+        .into_inner()
+        .unwrap_or_else(|e| e.into_inner());
+    if behind_hidden.is_empty() {
+        return late.into_inner().then(|| {
+            "Hidden and ignored files were not all checked, because there are many.".to_owned()
+        });
+    }
+    let only_hidden = AtomicBool::new(no_ignore);
+    if !no_ignore {
+        each_entry(&walk(true, false), &errors, |entry| {
+            if behind_hidden.contains(entry.path()) {
+                only_hidden.store(true, Ordering::Relaxed);
+                return WalkState::Quit;
+            }
+            WalkState::Continue
+        });
+    }
+    Some(if only_hidden.into_inner() {
+        "Hidden files match. Include them with `--hidden`.".to_owned()
+    } else {
+        "Files that are hidden and ignored match. Include them with `--hidden --no-ignore`."
+            .to_owned()
+    })
 }
 
 /// Takes one page out of a list, and ends it early when it gets too long. The
