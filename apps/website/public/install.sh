@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs fennio, file tools for AI agents.
 #
-#   curl -fsSL https://fennio.dev/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/prvnbist/fennio/main/apps/website/public/install.sh | sh
 #
 # Downloads the program for this Mac from GitHub, checks it against the
 # published checksum and puts it in ~/.local/bin. Does not use sudo and does not
@@ -89,7 +89,7 @@ main() {
       ;;
   esac
   echo
-  echo "Next: https://fennio.dev/start/quick-start/"
+  echo "Next: https://github.com/prvnbist/fennio#readme"
 }
 
 main

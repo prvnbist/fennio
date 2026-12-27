@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "description": "fennio, file tools for AI agents",
   "keywords": ["agents", "cli", "mcp", "files", "undo"],
-  "homepage": "https://fennio.dev",
+  "homepage": "https://github.com/prvnbist/fennio",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/prvnbist/fennio.git"

@@ -2,7 +2,7 @@
   "name": "fennio-darwin-x64",
   "version": "0.0.0",
   "description": "The fennio program for Macs with an Intel processor",
-  "homepage": "https://fennio.dev",
+  "homepage": "https://github.com/prvnbist/fennio",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/prvnbist/fennio.git"

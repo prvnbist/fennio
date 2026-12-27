@@ -152,7 +152,7 @@ fn formula(version: &str, url: &str, arm: &str, intel: &str) -> String {
         r##"# Written by `cargo xtask dist` for each release. Do not edit.
 class Fennio < Formula
   desc "File tools for AI agents"
-  homepage "https://fennio.dev"
+  homepage "https://github.com/prvnbist/fennio"
   if Hardware::CPU.arm?
     url "{url}/fennio-{}.tar.gz"
     sha256 "{arm}"

@@ -9,7 +9,6 @@ edition = "2024"
 rust-version = "1.95"
 license = "MIT"
 repository = "https://github.com/prvnbist/fennio"
-homepage = "https://fennio.dev"
 
 [workspace.dependencies]
 fennio-core = { path = "crates/fennio-core", version = "0.1.0" }

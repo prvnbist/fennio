@@ -16,10 +16,16 @@ fennio undo                                           # put every file back
 ## Install
 
 ```text
-curl -fsSL https://fennio.dev/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/prvnbist/fennio/main/apps/website/public/install.sh | sh
 ```
 
-Homebrew, npm and Cargo work too: see [Install](https://fennio.dev/start/install/).
+Or with Homebrew:
+
+```text
+brew tap prvnbist/fennio https://github.com/prvnbist/fennio
+brew install prvnbist/fennio/fennio
+```
+
 Then connect your agent with `fennio setup claude`, `codex`, `cursor` or
 `claude-desktop`. It shows what it would change, and changes nothing without
 `--apply`.
@@ -36,8 +42,10 @@ Then connect your agent with `fennio setup claude`, `codex`, `cursor` or
 
 ## Documentation
 
-[fennio.dev](https://fennio.dev) has guides, every command and every MCP tool.
-Agents can start at [fennio.dev/llms.txt](https://fennio.dev/llms.txt).
+- [Quick start](https://github.com/prvnbist/fennio/blob/main/apps/website/src/content/docs/start/quick-start.md)
+- [Guides](https://github.com/prvnbist/fennio/tree/main/apps/website/src/content/docs/guides)
+- [Every command](https://github.com/prvnbist/fennio/blob/main/apps/website/src/content/docs/reference/commands.md)
+  and [every MCP tool](https://github.com/prvnbist/fennio/blob/main/apps/website/src/content/docs/reference/mcp-tools.md)
 
 To work on fennio itself, read
 [AGENTS.md](https://github.com/prvnbist/fennio/blob/main/AGENTS.md).
