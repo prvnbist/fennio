@@ -1,2 +1,8 @@
 packages:
   - apps/*
+
+# Starlight 0.43 uses the 0.4 Markdown processor. Newer versions of the MDX
+# integration need 0.5, so hold it back until Starlight moves on. The website's
+# package.json holds Astro at 7.4 for the same reason.
+overrides:
+  "@astrojs/mdx": ~8.1.6

@@ -1,0 +1,14 @@
+---
+const { entry } = Astro.locals.starlightRoute;
+---
+
+{entry.id !== "404" && <a href={`/${entry.id}.md`}>This page as Markdown</a>}
+
+<style>
+  a {
+    color: var(--sl-color-gray-3);
+  }
+  a:hover {
+    color: var(--sl-color-white);
+  }
+</style>

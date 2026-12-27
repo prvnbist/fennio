@@ -1,0 +1,526 @@
+---
+import "../styles/theme.css";
+
+import font from "@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2?url";
+
+import mark from "../assets/mark.svg?raw";
+import Files from "../components/Files.astro";
+import Fox from "../components/Fox.astro";
+import { agents, example, groups, headline, install, introduction, limits, title } from "../landing";
+
+const GITHUB = "https://github.com/prvnbist/fennio";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={introduction} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={introduction} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={Astro.site} />
+    <link rel="canonical" href={Astro.site} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/markdown" href="/index.md" />
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // The same choice as in the docs, before anything is drawn.
+      (() => {
+        let saved;
+        try {
+          saved = localStorage.getItem("starlight-theme");
+        } catch {}
+        const light = matchMedia("(prefers-color-scheme: light)");
+        const show = () => {
+          document.documentElement.dataset.theme = saved || (light.matches ? "light" : "dark");
+        };
+        show();
+        light.addEventListener("change", show);
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap top">
+      <a class="name" href="/"><Fragment set:html={mark} /> fennio</a>
+      <nav aria-label="Main">
+        <a href="/start/quick-start/">Docs</a>
+        <a href="/reference/commands/">Commands</a>
+        <a href={GITHUB}>GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="wrap">
+          <div class="words">
+            <h1>{headline}</h1>
+            <p class="lead">{introduction}</p>
+            <div class="install">
+              <code tabindex="0" role="region" aria-label="Install command">{install}</code>
+              <button type="button" data-copy={install}>Copy</button>
+            </div>
+            <p class="other">
+              For Apple silicon and Intel Macs. You can also use{" "}
+              <a href="/start/install/">Homebrew, npm or Cargo</a>.
+            </p>
+          </div>
+          <div class="fox"><Fox /></div>
+        </div>
+        <svg class="dune" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 96C260 150 560 120 820 62S1290 14 1440 70v81H0Z"></path>
+        </svg>
+      </section>
+
+      <section class="night">
+        <div class="wrap">
+          <h2>Rename a function, and get it back</h2>
+          <p class="intro">
+            You ask your agent to rename <code>getUser</code> to <code>fetchUser</code> everywhere.
+            This is what it can run. The pages stand for the files in <code>src</code>.
+          </p>
+          <ol>
+            {
+              example.map(({ command, files, text }) => (
+                <li>
+                  <code>{command}</code>
+                  <Files files={files} />
+                  <p>{text}</p>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="more">
+            <a href="/guides/multi-file-changes/">Safe multi-file changes</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="wrap what">
+        <h2>What it does</h2>
+        {
+          groups.map(({ name, text, commands }) => (
+            <div class="group">
+              <div>
+                <h3>{name}</h3>
+                <p>{text}</p>
+              </div>
+              <dl>
+                {commands.map(([command, what]) => (
+                  <div>
+                    <dt>
+                      <a href={`/reference/commands/#fennio-${command}`}>{command}</a>
+                    </dt>
+                    <dd>{what}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))
+        }
+      </section>
+
+      <section class="wrap limits">
+        <h2>Know before you rely on it</h2>
+        <ul>
+          {
+            limits.map(({ name, text, link: [href, label] }) => (
+              <li>
+                <h3>{name}</h3>
+                <p>{text}</p>
+                <a href={href}>{label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="wrap agents">
+        <h2>Connect your agent</h2>
+        <p>
+          <code>fennio setup</code> shows what to add to your agent's settings. It changes nothing
+          until you say so.
+        </p>
+        <ul>
+          {
+            agents.map(([href, name, how]) => (
+              <li>
+                <a href={href}>{name}</a>
+                <span>{how}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>
+          <strong>{title}.</strong> Free and open source, under the MIT licence.
+        </p>
+        <nav aria-label="Footer">
+          <a href="/start/install/">Install</a>
+          <a href="/about/comparison/">Comparison</a>
+          <a href="/reference/storage-and-privacy/">Privacy</a>
+          <a href="/llms.txt">llms.txt</a>
+          <a href={GITHUB}>GitHub</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+        button.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy ?? "");
+            button.textContent = "Copied";
+          } catch {
+            button.textContent = "Select it";
+          }
+          setTimeout(() => (button.textContent = "Copy"), 2000);
+        });
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  :global(*, *::before, *::after) {
+    box-sizing: border-box;
+  }
+  :global(body) {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 1.0625rem/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  dl,
+  dd {
+    margin: 0;
+    padding: 0;
+  }
+  ul,
+  ol {
+    list-style: none;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+  }
+  h3 {
+    font-size: 1.35rem;
+    letter-spacing: -0.01em;
+  }
+  code,
+  dt {
+    font-family: var(--mono);
+    font-size: 0.92em;
+  }
+  a {
+    color: var(--link);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--marigold);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .wrap {
+    width: min(70rem, 100% - 2.5rem);
+    margin-inline: auto;
+  }
+  .skip {
+    position: absolute;
+    left: -100vw;
+    padding: 0.5rem 1rem;
+    background: var(--raised);
+  }
+  .skip:focus {
+    left: 0.5rem;
+    top: 0.5rem;
+    z-index: 2;
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 1.25rem;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink);
+    font: 700 1.5rem/1 var(--display);
+    text-decoration: none;
+  }
+  .name :global(svg) {
+    width: 2.25rem;
+  }
+  .top nav {
+    display: flex;
+    gap: clamp(1rem, 3vw, 2rem);
+  }
+  .top nav a {
+    padding-block: 0.5rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .top nav a:hover {
+    text-decoration: underline;
+  }
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+  }
+  .hero .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: end;
+  }
+  .words {
+    padding-block: clamp(2rem, 6vw, 5rem) 11rem;
+  }
+  h1 {
+    font-size: clamp(2.6rem, 6.4vw, 4.75rem);
+    line-height: 1;
+  }
+  .lead {
+    max-width: 36rem;
+    margin-top: 1.5rem;
+    font-size: 1.2rem;
+  }
+  .install {
+    display: flex;
+    max-width: 36rem;
+    margin-top: 2rem;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--raised);
+  }
+  .install code {
+    flex: 1;
+    min-width: 0;
+    padding: 0.85rem 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .install button {
+    min-width: 5.5rem;
+    border: 0;
+    border-left: 2px solid var(--ink);
+    border-radius: 0 5px 5px 0;
+    background: var(--marigold);
+    color: #12272a;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .install button:hover {
+    filter: brightness(1.08);
+  }
+  .other {
+    margin-top: 0.9rem;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+  .fox {
+    max-width: 27rem;
+    margin-bottom: 1.25rem;
+    justify-self: center;
+    width: 100%;
+  }
+  .dune {
+    position: absolute;
+    bottom: -1px;
+    width: 100%;
+    height: clamp(5rem, 10vw, 9.5rem);
+    fill: var(--night);
+  }
+
+  .night {
+    padding-block: 2.5rem 5.5rem;
+    background: var(--night);
+    color: var(--on-night);
+  }
+  .night a {
+    color: var(--marigold);
+  }
+  .intro {
+    max-width: 40rem;
+    margin-top: 1rem;
+    color: var(--on-night-muted);
+  }
+  .intro code {
+    color: var(--on-night);
+  }
+  .night ol {
+    margin-top: 2.5rem;
+  }
+  .night li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 2rem;
+    align-items: center;
+    padding-block: 1.15rem;
+    border-top: 1px solid var(--night-line);
+  }
+  .night li > code {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+  .night li p {
+    color: var(--on-night-muted);
+  }
+  .night li :global(.files) {
+    grid-row: span 2;
+  }
+  .more {
+    margin-top: 1rem;
+  }
+
+  .what {
+    padding-block: 5.5rem 4rem;
+  }
+  .group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 1.25rem 4rem;
+    margin-top: 3rem;
+  }
+  .group p,
+  .limits p,
+  .agents span {
+    color: var(--muted);
+  }
+  .group p {
+    margin-top: 0.6rem;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    gap: 1rem;
+    padding-block: 0.55rem;
+    border-bottom: 1px solid var(--line);
+  }
+  dl div:first-child {
+    padding-top: 0;
+  }
+
+  .limits {
+    padding-block: 3rem 4rem;
+  }
+  .limits ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem 4rem;
+    margin-top: 2.5rem;
+  }
+  .limits p {
+    margin-block: 0.5rem;
+  }
+
+  .agents {
+    padding-block: 3rem 6rem;
+  }
+  .agents p {
+    margin-top: 1rem;
+  }
+  .agents ul {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .agents li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .agents li a {
+    font: 700 1.25rem/1.4 var(--display);
+  }
+
+  footer {
+    padding-block: 2.5rem;
+    background: var(--night);
+    color: var(--on-night-muted);
+  }
+  footer .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem 3rem;
+  }
+  footer strong {
+    color: var(--on-night);
+  }
+  footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+  footer a {
+    color: var(--on-night);
+  }
+
+  @media (max-width: 52rem) {
+    .hero .wrap,
+    .group,
+    .limits ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hero .wrap {
+      gap: 0;
+    }
+    .words {
+      padding-block: 1.5rem 2rem;
+    }
+    .fox {
+      width: min(62vw, 17rem);
+      margin-bottom: 0.25rem;
+    }
+    .night li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .night li :global(.files) {
+      grid-row: auto;
+      order: 3;
+      margin-top: 0.35rem;
+    }
+    dl div {
+      grid-template-columns: 6.75rem 1fr;
+    }
+    .limits ul {
+      gap: 2rem;
+    }
+  }
+</style>
