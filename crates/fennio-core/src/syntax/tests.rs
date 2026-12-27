@@ -422,7 +422,11 @@ const SAMPLES: [(&str, &str); 7] = [
 const BROKEN: [(&str, &str, &str); 7] = [
     ("a.rs", "fn broken( {\n", "fn fine() {}\n"),
     ("a.go", "func broken( {\n", "func fine() {}\n"),
-    ("a.py", "def broken(:\n    pass\n", "def fine():\n    pass\n"),
+    (
+        "a.py",
+        "def broken(:\n    pass\n",
+        "def fine():\n    pass\n",
+    ),
     ("a.js", "function broken( {\n", "function fine() {}\n"),
     ("a.ts", "function broken( {\n", "function fine() {}\n"),
     ("a.tsx", "function broken( {\n", "function fine() {}\n"),
