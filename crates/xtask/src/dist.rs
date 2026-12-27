@@ -153,19 +153,17 @@ fn formula(version: &str, url: &str, arm: &str, intel: &str) -> String {
 class Fennio < Formula
   desc "File tools for AI agents"
   homepage "https://fennio.dev"
+  if Hardware::CPU.arm?
+    url "{url}/fennio-{}.tar.gz"
+    sha256 "{arm}"
+  else
+    url "{url}/fennio-{}.tar.gz"
+    sha256 "{intel}"
+  end
   version "{version}"
   license "MIT"
 
   depends_on :macos
-
-  on_arm do
-    url "{url}/fennio-{}.tar.gz"
-    sha256 "{arm}"
-  end
-  on_intel do
-    url "{url}/fennio-{}.tar.gz"
-    sha256 "{intel}"
-  end
 
   def install
     bin.install "fennio"

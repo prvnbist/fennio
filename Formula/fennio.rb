@@ -5,19 +5,17 @@
 class Fennio < Formula
   desc "File tools for AI agents"
   homepage "https://fennio.dev"
+  if Hardware::CPU.arm?
+    url "https://github.com/prvnbist/fennio/releases/download/v0.1.0/fennio-aarch64-apple-darwin.tar.gz"
+    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  else
+    url "https://github.com/prvnbist/fennio/releases/download/v0.1.0/fennio-x86_64-apple-darwin.tar.gz"
+    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  end
   version "0.1.0"
   license "MIT"
 
   depends_on :macos
-
-  on_arm do
-    url "https://github.com/prvnbist/fennio/releases/download/v0.1.0/fennio-aarch64-apple-darwin.tar.gz"
-    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
-  end
-  on_intel do
-    url "https://github.com/prvnbist/fennio/releases/download/v0.1.0/fennio-x86_64-apple-darwin.tar.gz"
-    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
-  end
 
   def install
     bin.install "fennio"
