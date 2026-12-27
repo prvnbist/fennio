@@ -11,7 +11,7 @@ use std::{
     fs, io,
     os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params};
@@ -30,6 +30,8 @@ pub const MAX_BYTES: u64 = 1024 * 1024 * 1024;
 /// Nothing younger than this is pruned, so work in progress is safe.
 const GRACE_SECS: i64 = 60 * 60;
 const PRUNE_EVERY_SECS: i64 = 6 * 60 * 60;
+/// How long to wait for another fennio process.
+const BUSY_TIMEOUT: Duration = Duration::from_secs(10);
 
 const SCHEMA: &str = "
 CREATE TABLE meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
@@ -182,8 +184,16 @@ impl Store {
             .map_err(|e| Error::io(&dir, &e))?;
 
         let mut db = Connection::open(dir.join("index.db"))?;
-        db.busy_timeout(Duration::from_secs(10))?;
-        db.pragma_update(None, "journal_mode", "WAL")?;
+        db.busy_timeout(BUSY_TIMEOUT)?;
+        // SQLite does not wait for others here, whatever the timeout is.
+        let deadline = Instant::now() + BUSY_TIMEOUT;
+        while let Err(e) = db.pragma_update(None, "journal_mode", "WAL") {
+            let e = Error::from(e);
+            if !e.retryable || Instant::now() > deadline {
+                return Err(e);
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
         db.pragma_update(None, "foreign_keys", true)?;
         migrate(&mut db)?;
 
