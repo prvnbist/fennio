@@ -14,7 +14,7 @@ use std::{
 
 use crate::{Error, ErrorCode, Result, contract::LineEnding};
 
-const BOM: &str = "\u{feff}";
+pub(crate) const BOM: &str = "\u{feff}";
 /// Largest file that text operations load.
 pub const MAX_TEXT_BYTES: u64 = 50 * 1024 * 1024;
 /// From `sys/clonefile.h`; the `libc` crate lacks it.

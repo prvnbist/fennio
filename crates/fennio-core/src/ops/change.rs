@@ -618,7 +618,10 @@ impl<'a> Plan<'a> {
         mode: Option<u32>,
         action: ChangeAction,
     ) -> Result<FileChange> {
-        let old_text = self.read_for_diff(path);
+        // `shorten` leaves out the files after these, so a diff and a syntax
+        // check of them would be slow work that nobody sees.
+        let listed = self.files.len() < LISTED_FILES;
+        let old_text = listed.then(|| self.read_for_diff(path)).flatten();
         let mut before = self.capture(path)?;
         let mut new_mode = mode;
         if let PathState::File {
@@ -634,10 +637,12 @@ impl<'a> Plan<'a> {
             }
         }
         let hash = fsio::hash_bytes(&bytes);
-        let change = FileChange {
-            hash: Some(fsio::short_hash(&hash).to_owned()),
-            ..self.describe_text(path, action, old_text.as_deref(), &bytes)
+        let mut change = if listed {
+            self.describe_text(path, action, old_text.as_deref(), &bytes)
+        } else {
+            self.file(path, action)
         };
+        change.hash = Some(fsio::short_hash(&hash).to_owned());
         let item = ChangeItem {
             path: path.to_owned(),
             before,

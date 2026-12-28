@@ -15,7 +15,6 @@ use std::{
         fs::{MetadataExt, PermissionsExt, symlink},
     },
     path::{Path, PathBuf},
-    thread,
 };
 
 use ignore::{
@@ -24,6 +23,7 @@ use ignore::{
 };
 use serde::{Deserialize, Serialize};
 
+use super::in_parallel;
 use crate::{
     Context, Error, ErrorCode, Render, Result,
     contract::{
@@ -43,6 +43,8 @@ const LARGE_COPY: u64 = 50 * 1024 * 1024;
 /// Some disks record times to the nearest two seconds, so a file changed this
 /// shortly before the snapshot could change again without its times showing it.
 const TIME_STEP_SECS: i64 = 2;
+/// Copying files does not get faster with more.
+const THREADS: usize = 4;
 
 // ---------------------------------------------------------------- snapshot
 
@@ -154,7 +156,7 @@ impl Snapshot<'_> {
         let files = dir.join("files");
         fs::create_dir(&files).map_err(|e| Error::io(&files, &e))?;
         // A file may be deleted between listing and copying it.
-        let copied = in_parallel(&mut entries, |entry| {
+        let copied = in_parallel(&mut entries, THREADS, |entry| {
             copy_in(&self.root.join(&entry.path), entry, &files)
         })?;
         let copied_bytes = copied.iter().flatten().sum();
@@ -457,7 +459,9 @@ fn compare(
             });
         }
     }
-    let equal = in_parallel(&mut unsure, |(now, then, _)| same_contents(now, then))?;
+    let equal = in_parallel(&mut unsure, THREADS, |(now, then, _)| {
+        same_contents(now, then)
+    })?;
     for ((_, _, entry), equal) in unsure.iter().zip(equal) {
         if !equal {
             changes.push(Change {
@@ -1193,33 +1197,6 @@ fn same_contents(a: &Path, b: &Path) -> Result<bool> {
             return Ok(false);
         }
     }
-}
-
-/// Runs `work` on every item with a few threads, and keeps the order.
-fn in_parallel<T: Send, R: Send>(
-    items: &mut [T],
-    work: impl Fn(&mut T) -> Result<R> + Sync,
-) -> Result<Vec<R>> {
-    const THREADS: usize = 4;
-    if items.len() < 64 {
-        return items.iter_mut().map(work).collect();
-    }
-    let size = items.len().div_ceil(THREADS);
-    let parts: Vec<Result<Vec<R>>> = thread::scope(|scope| {
-        let threads: Vec<_> = items
-            .chunks_mut(size)
-            .map(|chunk| scope.spawn(|| chunk.iter_mut().map(&work).collect()))
-            .collect();
-        threads
-            .into_iter()
-            .map(|t| t.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
-            .collect()
-    });
-    let mut all = Vec::with_capacity(items.len());
-    for part in parts {
-        all.extend(part?);
-    }
-    Ok(all)
 }
 
 /// A word for a shell command line.
