@@ -399,6 +399,85 @@ fn replace_reports_matching_files_in_other_encodings() {
     b.fails(&["replace", "foo", "bar", "latin1.txt"], "", "not_text");
 }
 
+/// Enough files to be searched by several threads.
+#[test]
+fn replace_in_many_files_keeps_order_and_explains_what_it_skips() {
+    let b = Place::new();
+    let mut expected = Vec::new();
+    for n in 0..150 {
+        let name = format!("d{}/f{n:03}.txt", n % 3);
+        let hit = n % 10 == 0;
+        b.s.file(&name, if hit { "cat\n" } else { "bird\n" });
+        if hit {
+            expected.push(name);
+        }
+    }
+    // Sorted by folder first, unlike `d0.txt` and `d0/f000.txt` as plain text.
+    b.s.file("d0.txt", "cat\n");
+    expected.push("d0.txt".to_owned());
+    // The match starts the line only when the byte order mark does not count.
+    b.s.file("marked.txt", "\u{feff}cat\n");
+    expected.push("marked.txt".to_owned());
+    expected.sort_by(|a, b| Path::new(a).cmp(Path::new(b)));
+    fs::write(b.s.work.join("binary"), b"cat\0").unwrap();
+    fs::write(b.s.work.join("latin1.txt"), b"caf\xe9\ncat\n").unwrap();
+    let locked = b.s.file("locked.txt", "cat\n");
+    chmod(&locked, 0o000);
+
+    let args = ["--json", "replace", "^cat", "dog", "--regex", "--apply"];
+    let out = b.run(&args).ok().json();
+    let names: Vec<&str> = out["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, expected);
+    let notes = out["notes"].to_string();
+    for note in [
+        "over 50 MB: locked.txt\"",
+        "Skipped 1 file whose text is not UTF-8: latin1.txt\"",
+    ] {
+        assert!(notes.contains(note), "{notes}");
+    }
+    assert!(!notes.contains("binary"), "{notes}");
+    for name in &expected {
+        assert!(b.s.read(name).ends_with("dog\n"), "{name}");
+    }
+    assert_eq!(b.s.read("marked.txt"), "\u{feff}dog\n");
+    assert_eq!(b.s.read("d1/f001.txt"), "bird\n");
+    chmod(&locked, 0o644);
+    assert_eq!(b.s.read("locked.txt"), "cat\n");
+}
+
+/// Only the listed files are described, but all of them are changed.
+#[test]
+fn replace_changes_more_files_than_it_lists() {
+    let b = Place::new();
+    for n in 0..230 {
+        b.s.file(&format!("f{n:03}.rs"), "fn cat() {}\n");
+    }
+    let before = b.everything();
+    let out = b
+        .run(&["--json", "replace", "cat()", "dog(", "--apply"])
+        .ok()
+        .json();
+    assert_eq!(out["truncation"]["total"], 230);
+    let files = out["files"].as_array().unwrap();
+    assert_eq!(files.len(), 200);
+    for file in files {
+        assert_eq!(file["syntax"]["status"], "new_errors", "{file}");
+        assert_eq!(file["replacements"], 1, "{file}");
+    }
+    assert!(files[0]["diff"].as_str().unwrap().contains("+fn dog( {}"));
+    assert!(out["notes"].to_string().contains("230 replacements"));
+    for n in 0..230 {
+        assert_eq!(b.s.read(&format!("f{n:03}.rs")), "fn dog( {}\n");
+    }
+    b.run(&["undo"]).ok();
+    assert_eq!(b.everything(), before);
+}
+
 #[test]
 fn replace_understands_groups_globs_and_plain_text() {
     let b = Place::new();

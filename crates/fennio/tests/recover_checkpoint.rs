@@ -74,6 +74,30 @@ fn state(folder: &Path) -> BTreeMap<String, String> {
     all
 }
 
+/// Enough entries to be copied by several threads.
+#[test]
+fn a_large_folder_comes_back_exactly() {
+    let s = Sandbox::new();
+    for n in 0..200 {
+        s.file(&format!("d{}/f{n}.txt", n % 7), &format!("text {n}\n"));
+    }
+    shell(
+        &s,
+        "mkdir empty; ln -s d1/f1.txt link; ln -s ../d4 d3/folder; chmod 755 d2/f2.txt",
+    );
+    let before = state(&s.work);
+    let id = create(&s);
+    assert_eq!(diff(&s, &id), Vec::<String>::new());
+
+    shell(
+        &s,
+        "rm -r d0 d5 empty link; for f in d1/*; do echo changed > $f; done; chmod 644 d2/f2.txt",
+    );
+    assert_ne!(state(&s.work), before);
+    restore(&s, &id);
+    assert_eq!(state(&s.work), before);
+}
+
 #[test]
 fn a_restore_undoes_what_a_shell_did_and_can_be_undone() {
     let s = Sandbox::new();

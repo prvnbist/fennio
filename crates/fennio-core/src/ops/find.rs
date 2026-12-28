@@ -320,7 +320,7 @@ pub(crate) fn walker(ctx: &Context, root: &Path, hidden: bool, no_ignore: bool) 
     builder
 }
 
-fn threads() -> usize {
+pub(crate) fn threads() -> usize {
     std::thread::available_parallelism().map_or(1, |n| n.get().min(12))
 }
 
@@ -354,8 +354,9 @@ pub(crate) fn unreadable_note(count: &AtomicUsize) -> Vec<String> {
     }
 }
 
-/// Longest time spent on explaining an empty result.
-const PROBE_TIME: Duration = Duration::from_secs(1);
+/// Longest time spent on explaining an empty result. Folders such as `target`
+/// can take many seconds, and the search itself is long done by then.
+const PROBE_TIME: Duration = Duration::from_millis(75);
 
 /// Explains an empty result: says whether hidden or ignored files match.
 /// `hidden` and `no_ignore` are what the caller asked for, and `walk` makes a
@@ -414,7 +415,9 @@ pub(crate) fn left_out_note(
         .unwrap_or_else(|e| e.into_inner());
     if behind_hidden.is_empty() {
         return late.into_inner().then(|| {
-            "Hidden and ignored files were not all checked, because there are many.".to_owned()
+            "Hidden and ignored files were not all checked, because there are many. \
+             Include them with `--hidden --no-ignore`."
+                .to_owned()
         });
     }
     let only_hidden = AtomicBool::new(no_ignore);
@@ -570,6 +573,29 @@ mod tests {
             let error = parse_newer(bad).unwrap_err();
             assert_eq!(error.code, ErrorCode::InvalidInput, "{bad}");
         }
+    }
+
+    #[test]
+    fn a_long_look_at_left_out_files_is_cut_short() {
+        let dir = tempfile::tempdir().unwrap();
+        for n in 0..200 {
+            std::fs::write(dir.path().join(n.to_string()), "").unwrap();
+        }
+        let looked_at = AtomicUsize::new(0);
+        let note = left_out_note(
+            dir.path(),
+            (false, false),
+            |_, _| WalkBuilder::new(dir.path()),
+            |_| {
+                looked_at.fetch_add(1, Ordering::Relaxed);
+                std::thread::sleep(PROBE_TIME);
+                false
+            },
+        )
+        .unwrap();
+        assert!(looked_at.into_inner() < 200);
+        assert!(note.contains("not all checked"), "{note}");
+        assert!(note.contains("`--hidden --no-ignore`"), "{note}");
     }
 
     #[test]

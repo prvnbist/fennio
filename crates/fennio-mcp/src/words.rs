@@ -189,7 +189,16 @@ fn code(text: &str) -> Option<String> {
             let (done, used) = call(&words[1..], true)?;
             all((done, used + 1))
         }
-        option if option.starts_with("--") => all(setting(&words)?),
+        option if option.starts_with("--") => {
+            let mut done = Vec::new();
+            let mut used = 0;
+            while used < words.len() {
+                let (text, count) = setting(&words[used..])?;
+                done.push(text);
+                used += count;
+            }
+            Some(done.join(", "))
+        }
         // Alone, this is more likely the field than the command.
         "apply" if words.len() == 1 => None,
         _ => all(call(&words, true)?),
@@ -456,6 +465,10 @@ mod tests {
             (
                 "Preview only. Use --apply, then test.",
                 "Preview only. Use apply: true, then test.",
+            ),
+            (
+                "Include them with `--hidden --no-ignore`.",
+                "Include them with `hidden: true, no_ignore: true`.",
             ),
         ] {
             assert_eq!(translate(text), expected);

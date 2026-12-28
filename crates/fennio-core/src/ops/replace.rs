@@ -1,19 +1,24 @@
 use std::{
     borrow::Cow,
     path::{Path, PathBuf},
+    sync::{Mutex, atomic::AtomicUsize},
 };
 
 use ignore::{
-    WalkBuilder,
+    WalkBuilder, WalkState,
     overrides::{Override, OverrideBuilder},
 };
 use regex::{NoExpand, Regex, RegexBuilder};
 
-use super::change::{Last, NO_MATCHES, Plan, count};
+use super::{
+    change::{Last, NO_MATCHES, Plan, count},
+    find::{each_entry, entry_kind, lock, threads},
+    in_parallel,
+};
 use crate::{
     Context, Error, ErrorCode, Result,
     contract::{ChangeAction, ChangeResponse, EntryKind, ReplaceRequest},
-    fsio::TextFile,
+    fsio::{self, TextFile},
 };
 
 pub fn replace(ctx: &Context, request: &ReplaceRequest) -> Result<ChangeResponse> {
@@ -27,7 +32,14 @@ pub fn replace(ctx: &Context, request: &ReplaceRequest) -> Result<ChangeResponse
     let paths = if single {
         vec![root]
     } else {
-        text_files(ctx, &root, request)?
+        // Reading is the slow part, and most files have no match.
+        let mut paths = text_files(ctx, &root, request)?;
+        let wanted = in_parallel(&mut paths, threads(), |path| {
+            Ok(worth_a_look(path, &pattern))
+        })?;
+        let mut wanted = wanted.into_iter();
+        paths.retain(|_| wanted.next().unwrap_or(true));
+        paths
     };
 
     let mut skipped = Vec::new();
@@ -84,6 +96,21 @@ pub fn replace(ctx: &Context, request: &ReplaceRequest) -> Result<ChangeResponse
     }
     let summary = format!("{} in {}", plan.summary("replace"), start.display());
     plan.finish("replace", summary, None)
+}
+
+/// False only for text that surely has no match. Anything unclear, such as a
+/// file that cannot be read, is left to the loop that explains it.
+fn worth_a_look(path: &Path, pattern: &Regex) -> bool {
+    let Ok(bytes) = fsio::read_bytes(path) else {
+        return true;
+    };
+    if fsio::looks_binary(&bytes) {
+        return true;
+    }
+    match std::str::from_utf8(&bytes) {
+        Ok(text) => pattern.is_match(text.strip_prefix(fsio::BOM).unwrap_or(text)),
+        Err(_) => true,
+    }
 }
 
 fn pattern(request: &ReplaceRequest) -> Result<Regex> {
@@ -169,7 +196,7 @@ fn text_files(ctx: &Context, root: &Path, request: &ReplaceRequest) -> Result<Ve
         .git_global(use_ignore)
         .git_exclude(use_ignore)
         .parents(use_ignore)
-        .sort_by_file_name(std::ffi::OsStr::cmp)
+        .threads(threads())
         .filter_entry(move |entry| {
             let is_dir = entry.file_type().is_some_and(|t| t.is_dir());
             // Changing files in there would damage the repository.
@@ -178,14 +205,17 @@ fn text_files(ctx: &Context, root: &Path, request: &ReplaceRequest) -> Result<Ve
             let excluded = entry.depth() > 0 && globs.matched(entry.path(), is_dir).is_ignore();
             !(is_git || ours || excluded)
         });
-    let mut files = Vec::new();
-    for entry in walker.build() {
-        // A folder that cannot be read holds nothing that could be changed.
-        let Ok(entry) = entry else { continue };
-        if entry.file_type().is_some_and(|t| t.is_file()) {
-            files.push(entry.into_path());
+    let files = Mutex::new(Vec::new());
+    // A folder that cannot be read holds nothing that could be changed.
+    let unreadable = AtomicUsize::new(0);
+    each_entry(&walker, &unreadable, |entry| {
+        if entry_kind(entry) == EntryKind::File {
+            lock(&files).push(entry.path().to_owned());
         }
-    }
+        WalkState::Continue
+    });
+    let mut files = files.into_inner().unwrap_or_else(|e| e.into_inner());
+    files.sort_unstable();
     Ok(files)
 }
 
