@@ -199,6 +199,19 @@ fn grep_modes_agree_with_rg() {
 }
 
 #[test]
+fn only_files_mode_leaves_out_the_number_of_matches() {
+    let s = Sandbox::new();
+    s.file("a.txt", "needle\nneedle\nneedle\n");
+    let file = |mode: &str| {
+        let out = s.run(&["--json", "grep", "needle", "--mode", mode]).ok();
+        out.json()["files"][0].clone()
+    };
+    assert_eq!(file("files"), serde_json::json!({ "path": "a.txt" }));
+    assert_eq!(file("count")["matches"], 3);
+    assert_eq!(file("content")["matches"], 3);
+}
+
+#[test]
 fn an_empty_result_mentions_what_was_left_out() {
     let s = Sandbox::new();
     fs::create_dir(s.work.join(".git")).unwrap();

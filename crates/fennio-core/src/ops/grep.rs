@@ -128,12 +128,13 @@ pub fn grep(ctx: &Context, request: &GrepRequest) -> Result<GrepResponse> {
             .iter()
             .map(|(path, count)| GrepFile {
                 path: ctx.show(path),
-                matches: count.matches,
+                matches: (request.mode == GrepMode::Count).then_some(count.matches),
                 hits: Vec::new(),
             })
             .collect();
         page_by_size(files, &request.page, |f| {
-            f.path.as_os_str().len() + f.matches.to_string().len() + 2
+            let digits = f.matches.map_or(0, |matches| matches.to_string().len());
+            f.path.as_os_str().len() + digits + 2
         })
     };
     Ok(GrepResponse {
@@ -319,7 +320,7 @@ fn content_page(
         let here = count.matches - skip;
         let mut file = GrepFile {
             path: name.clone(),
-            matches: count.matches,
+            matches: Some(count.matches),
             hits: Vec::new(),
         };
         bytes += name.as_os_str().len() + 2;
@@ -679,7 +680,10 @@ impl Render for GrepResponse {
             let path = file.path.display();
             match self.mode {
                 GrepMode::Files => out.push_str(&format!("{path}\n")),
-                GrepMode::Count => out.push_str(&format!("{path}:{}\n", file.matches)),
+                GrepMode::Count => {
+                    let matches = file.matches.unwrap_or_default();
+                    out.push_str(&format!("{path}:{matches}\n"));
+                }
                 GrepMode::Content => {
                     if index > 0 {
                         out.push('\n');

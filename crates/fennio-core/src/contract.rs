@@ -227,7 +227,9 @@ contract! {
     pub struct GrepFile {
         pub path: PathBuf,
         /// Matches in the file, or those seen before a limit was reached.
-        pub matches: usize,
+        /// Missing in `files` mode, which stops at the first match.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub matches: Option<usize>,
         /// Empty unless the mode is `content`.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub hits: Vec<GrepHit>,

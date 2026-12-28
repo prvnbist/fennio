@@ -40,7 +40,7 @@ use crate::{
     syntax,
 };
 
-/// The only note of a `replace` that found nothing.
+/// The first note of a `replace` that found nothing it could change.
 pub(super) const NO_MATCHES: &str = "No matches.";
 const PREVIEW: &str = "Preview only. Nothing was changed.";
 /// Most lines of one diff.
@@ -477,6 +477,15 @@ impl<'a> Plan<'a> {
                 format!("{} is not a file", self.show(path)),
             )),
         }
+    }
+
+    /// For a file that `read` refused as `NotText`: see [`fsio::guess_text`].
+    pub fn guess_text(&self, path: &Path) -> Result<Option<String>> {
+        Ok(match self.origin(path)? {
+            Origin::Data { bytes, .. } => fsio::guess_text(&bytes),
+            Origin::Disk(real) => fsio::guess_text(&fsio::read_bytes(&real)?),
+            Origin::Absent | Origin::Dir { .. } | Origin::Link(_) => None,
+        })
     }
 
     /// Contents for a diff. `None` for anything that is not a normal text file.

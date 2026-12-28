@@ -31,13 +31,25 @@ pub fn replace(ctx: &Context, request: &ReplaceRequest) -> Result<ChangeResponse
     };
 
     let mut skipped = Vec::new();
+    let mut not_utf8 = Vec::new();
     let mut total = 0;
     for path in paths {
         let file = match plan.read(&path) {
             Ok(file) => file,
             Err(e) if single => return Err(e),
-            // Binary files are left out without a word.
-            Err(e) if e.code == ErrorCode::NotText => continue,
+            Err(e) if e.code == ErrorCode::NotText => {
+                match plan.guess_text(&path) {
+                    // Without knowing the encoding, a search for anything but
+                    // ASCII could miss a match, so the file is always named.
+                    Ok(Some(text)) if !request.old.is_ascii() || pattern.is_match(&text) => {
+                        not_utf8.push(plan.show(&path));
+                    }
+                    // Binary files are left out without a word.
+                    Ok(_) => {}
+                    Err(_) => skipped.push(plan.show(&path)),
+                }
+                continue;
+            }
             Err(_) => {
                 skipped.push(plan.show(&path));
                 continue;
@@ -60,12 +72,15 @@ pub fn replace(ctx: &Context, request: &ReplaceRequest) -> Result<ChangeResponse
         let files = plan.files.len();
         plan.note(format!("{made} in {files} files."));
     }
-    if !skipped.is_empty() {
-        let first = skipped[..skipped.len().min(5)].join(", ");
-        plan.note(format!(
-            "Skipped {} that could not be read or are over 50 MB: {first}",
-            count(skipped.len(), "file", "files")
-        ));
+    for (paths, why) in [
+        (skipped, "that could not be read or are over 50 MB"),
+        (not_utf8, "whose text is not UTF-8"),
+    ] {
+        if !paths.is_empty() {
+            let first = paths[..paths.len().min(5)].join(", ");
+            let files = count(paths.len(), "file", "files");
+            plan.note(format!("Skipped {files} {why}: {first}"));
+        }
     }
     let summary = format!("{} in {}", plan.summary("replace"), start.display());
     plan.finish("replace", summary, None)

@@ -105,6 +105,11 @@ pub fn line_ending(text: &str) -> LineEnding {
 }
 
 pub fn read_text(path: &Path) -> Result<TextFile> {
+    decode(path, read_bytes(path)?)
+}
+
+/// Contents of a file that is small enough for text operations.
+pub fn read_bytes(path: &Path) -> Result<Vec<u8>> {
     let meta = fs::metadata(path).map_err(|e| Error::io(path, &e))?;
     if !meta.is_file() {
         return Err(Error::new(
@@ -128,7 +133,29 @@ pub fn read_text(path: &Path) -> Result<TextFile> {
     if bytes.len() as u64 > MAX_TEXT_BYTES {
         return Err(too_large());
     }
-    decode(path, bytes)
+    Ok(bytes)
+}
+
+/// A rough reading of text that [`decode`] refused for not being UTF-8, only
+/// good for searching. `None` for binary contents. Without the mark of UTF-16,
+/// every byte becomes one character, as in Latin-1: that is right for ASCII in
+/// nearly all encodings, but other characters may be wrong.
+pub fn guess_text(bytes: &[u8]) -> Option<String> {
+    let utf16 = |unit: fn([u8; 2]) -> u16| {
+        let units: Vec<u16> = bytes[2..]
+            .as_chunks()
+            .0
+            .iter()
+            .map(|&pair| unit(pair))
+            .collect();
+        String::from_utf16_lossy(&units)
+    };
+    let text = match bytes {
+        [0xff, 0xfe, ..] => utf16(u16::from_le_bytes),
+        [0xfe, 0xff, ..] => utf16(u16::from_be_bytes),
+        _ => bytes.iter().copied().map(char::from).collect(),
+    };
+    (!text.contains('\0')).then_some(text)
 }
 
 /// Turns bytes into text, refusing binary and anything that is not UTF-8.

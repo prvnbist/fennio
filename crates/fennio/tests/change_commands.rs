@@ -357,6 +357,49 @@ fn only_a_replace_without_matches_exits_with_1() {
 }
 
 #[test]
+fn replace_reports_matching_files_in_other_encodings() {
+    let b = Place::new();
+    let raw = |name: &str, bytes: &[u8]| fs::write(b.s.work.join(name), bytes).unwrap();
+    let utf16 = |text: &str| -> Vec<u8> {
+        let units = std::iter::once(0xfeff).chain(text.encode_utf16());
+        units.flat_map(u16::to_le_bytes).collect()
+    };
+    b.s.file("a.txt", "foo\n");
+    raw("latin1.txt", b"caf\xe9 foo\n");
+    raw("other.txt", b"caf\xe9\n");
+    raw("utf16.txt", &utf16("foo\n"));
+    raw("binary", b"\xe9 foo\0");
+    // The NUL byte comes after the part that is checked first.
+    let mut late = b"\xe9 foo ".repeat(2000);
+    late.push(0);
+    raw("late", &late);
+
+    let note = "Skipped 2 files whose text is not UTF-8: latin1.txt, utf16.txt";
+    for args in [
+        &["replace", "foo", "bar"][..],
+        &["replace", "^foo|\\bfoo", "bar", "--regex"],
+        &["replace", "foo", "bar", "--apply"],
+        // Nothing else matches any more.
+        &["replace", "foo", "bar"],
+    ] {
+        let out = b.run(args);
+        assert!(out.stdout.contains(note), "{args:?}: {out:?}");
+        for silent in ["other.txt", "binary", "late"] {
+            assert!(!out.stdout.contains(silent), "{args:?}: {out:?}");
+        }
+    }
+    let none = b.run(&["--json", "replace", "foo", "bar"]);
+    assert_eq!(none.code, 1);
+    let notes = &none.json()["notes"];
+    assert_eq!(notes, &serde_json::json!(["No matches.", note]));
+
+    // Which bytes stand for `é` depends on the encoding, so all are reported.
+    let accent = b.run(&["replace", "é", "e"]).stdout;
+    assert!(accent.contains("latin1.txt, other.txt"), "{accent}");
+    b.fails(&["replace", "foo", "bar", "latin1.txt"], "", "not_text");
+}
+
+#[test]
 fn replace_understands_groups_globs_and_plain_text() {
     let b = Place::new();
     b.s.file("a.rs", "get(1) $x\r\nGET(2)\r\n");
